@@ -1,5 +1,5 @@
 using {{ .name }}.Model;
-{{- if not .empty }}
+{{- if eq .bodies "sample" }}
 using Intropy.Contracts.BusinessIncidentService;
 {{- end }}
 using Intropy.Framework.Blocks.Extractor.Steps;
@@ -15,7 +15,7 @@ public class Validator : ValidateStep<{{ .payloadType }}Request, Context>
     public override Task<(BusinessStepResult<{{ .payloadType }}Request> Result, Context Context)> ExecuteAsync(
         {{ .payloadType }}Request input, Context context, CancellationToken ct)
     {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
         throw new NotImplementedException();
 {{- else }}
         var error = Validate(input);
@@ -37,7 +37,7 @@ public class Validator : ValidateStep<{{ .payloadType }}Request, Context>
             (new BusinessStepResult<{{ .payloadType }}Request>.Success(input), context));
 {{- end }}
     }
-{{- if not .empty }}
+{{- if eq .bodies "sample" }}
 
     private static string? Validate({{ .payloadType }}Request order)
     {

@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    MSBuild imports this file into the project in this folder after the
+    project file, so the registry messages the system pins compile to
+    contract types (build/RegistryContracts.targets) without an Import in
+    the .csproj: a contracts project scaffolded before the generator existed
+    gains it when this file is added, with no change to its project file.
+
+    MSBuild stops at the first Directory.Build.targets it finds, so this one
+    imports the next one up, if there is one.
+  -->
+  <PropertyGroup>
+    <ParentDirectoryBuildTargets>$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))</ParentDirectoryBuildTargets>
+  </PropertyGroup>
+  <Import Project="$(ParentDirectoryBuildTargets)" Condition="'$(ParentDirectoryBuildTargets)' != ''" />
+
+  <Import Project="build/RegistryContracts.targets" />
+</Project>

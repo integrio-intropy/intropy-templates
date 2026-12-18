@@ -1,0 +1,60 @@
+<Project>
+  <!--
+    Generates the contract types of the registry messages the system pins in
+    contracts.lock.json (see build/generate-contracts.cs). The generator runs
+    when the lock, a vendored schema, the generator or the project file
+    changes, and writes to obj/registry/; the generated files compile with
+    the project. A project without a lock generates nothing.
+
+    An XSD message is carried as its document (a record holding the XML).
+    To also get the schema's types for XmlSerializer, name the message in the
+    project file:
+      <ItemGroup>
+        <RegistryXmlClasses Include="io.example.orders.received" />
+      </ItemGroup>
+  -->
+  <PropertyGroup>
+    <RegistryContractsLock>$(MSBuildProjectDirectory)/contracts.lock.json</RegistryContractsLock>
+    <RegistryContractsOutput>$(BaseIntermediateOutputPath)registry/</RegistryContractsOutput>
+    <RegistryContractsGenerator>$(MSBuildThisFileDirectory)generate-contracts.cs</RegistryContractsGenerator>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The generator is a program of its own, run by the build: not part of the library. -->
+    <Compile Remove="build/**" />
+    <RegistryContractsInput Include="$(RegistryContractsLock);schemas/**;$(RegistryContractsGenerator);$(MSBuildProjectFullPath)" />
+  </ItemGroup>
+
+  <!--
+    The generator leaves a contract the project writes by hand (<Contract>.cs)
+    alone. The list of those files is an input too, so adding or deleting one
+    regenerates: deleting a file alone touches no other input.
+  -->
+  <Target Name="ListHandWrittenRegistryContracts" Condition="Exists('$(RegistryContractsLock)')">
+    <ItemGroup>
+      <_RegistryContractsHandWritten Include="$(MSBuildProjectDirectory)/*.cs" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(BaseIntermediateOutputPath)registry.handwritten"
+                      Lines="@(_RegistryContractsHandWritten->'%(Filename)')"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="GenerateRegistryContracts"
+          BeforeTargets="CoreCompile"
+          DependsOnTargets="ListHandWrittenRegistryContracts"
+          Condition="Exists('$(RegistryContractsLock)')"
+          Inputs="@(RegistryContractsInput);$(BaseIntermediateOutputPath)registry.handwritten"
+          Outputs="$(RegistryContractsOutput).stamp">
+    <Exec Command="dotnet run --file &quot;$(RegistryContractsGenerator)&quot; -- &quot;$(RegistryContractsLock)&quot; &quot;$(RegistryContractsOutput)&quot; $(RootNamespace) &quot;@(RegistryXmlClasses)&quot;" />
+    <Touch Files="$(RegistryContractsOutput).stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="IncludeRegistryContracts"
+          AfterTargets="GenerateRegistryContracts"
+          BeforeTargets="CoreCompile"
+          Condition="Exists('$(RegistryContractsLock)')">
+    <ItemGroup>
+      <Compile Include="$(RegistryContractsOutput)**/*.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

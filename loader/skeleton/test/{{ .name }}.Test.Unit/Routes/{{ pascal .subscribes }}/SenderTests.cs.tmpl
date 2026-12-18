@@ -9,7 +9,7 @@ namespace {{ .name }}.Test.Unit.Routes.{{ pascal .subscribes }};
 
 public class SenderTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Fails from the start: the Sender body throws NotImplementedException.
     // The assertion pins the step's framework contract — write the load
     // record through the file adapter and return Success with the record —

@@ -1,10 +1,14 @@
+{{- if eq .payloadEncoding "xml" }}
+using System.Xml;
+{{- else }}
 using System.Text.Json;
+{{- end }}
 using {{ .contracts }};
 using Intropy.Contracts.BusinessIncidentService;
 using Intropy.Framework.Blocks.Loader.Steps;
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
-using Payload = {{ .contracts }}.{{ pascal .subscribes }};
+using Payload = {{ .contracts }}.{{ .payloadType }};
 
 namespace {{ .name }}.Routes.{{ pascal .subscribes }};
 
@@ -13,7 +17,41 @@ public class Deserializer : DeserializeStep<Payload, Context>
     public override Task<(BusinessStepResult<Payload> Result, Context Context)> ExecuteAsync(
         ReadOnlyMemory<byte> input, Context context, CancellationToken ct)
     {
-{{- if .empty }}
+{{- if eq .payloadEncoding "xml" }}
+        // The CloudEvent's data: {{ .subscribes }} travels as its XML document
+        // (application/xml), so these are the document's bytes as the
+        // publisher sent them, its encoding included. They are carried on as
+        // they are, never deserialized: the steps after read them with
+        // XDocument or XPath. The envelope's attributes, Subject and Time
+        // among them, are already on the context; the idempotency check keys
+        // off those.
+        if (input.IsEmpty)
+            return Failure("CloudEvent data is empty");
+
+        var xml = input.ToArray();
+        try
+        {
+            // Read once to the end: a document that is not well-formed fails
+            // here, not halfway through a later step.
+            using var reader = XmlReader.Create(new MemoryStream(xml));
+            while (reader.Read())
+            {
+            }
+        }
+        catch (XmlException e)
+        {
+            return Failure($"CloudEvent data is not a well-formed XML document: {e.Message}");
+        }
+
+        return Task.FromResult<(BusinessStepResult<Payload>, Context)>(
+            (new BusinessStepResult<Payload>.Success(new Payload(xml)), context));
+
+        // Not retriable: redelivering the same message cannot succeed.
+        Task<(BusinessStepResult<Payload> Result, Context Context)> Failure(string description) =>
+            Task.FromResult<(BusinessStepResult<Payload>, Context)>((new BusinessStepResult<Payload>.Failure(
+                new BusinessIncidentData { Description = description, Context = new Dictionary<string, string>() },
+                Retriable: false), context));
+{{- else if eq .bodies "stub" }}
         throw new NotImplementedException();
 {{- else }}
         // The CloudEvent's data member, verbatim: an extractor publishes the

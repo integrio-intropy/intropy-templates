@@ -3,13 +3,52 @@ using {{ .contracts }};
 using {{ .name }}.Routes.{{ pascal .subscribes }};
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
-using Payload = {{ .contracts }}.{{ pascal .subscribes }};
+using Payload = {{ .contracts }}.{{ .payloadType }};
 
 namespace {{ .name }}.Test.Unit.Routes.{{ pascal .subscribes }};
 
 public class DeserializerTests
 {
-{{- if .empty }}
+{{- if eq .payloadEncoding "xml" }}
+    // {{ .subscribes }} travels as its XML document: the data the step receives
+    // is the document's bytes. The document is test-owned; replace it with a
+    // real sample of the message.
+    private const string Xml = """<?xml version="1.0" encoding="utf-8"?><Document><Id>DOC-1</Id></Document>""";
+
+    [Fact]
+    public async Task ExecuteAsync_WithDocument_CarriesItOnUnchanged()
+    {
+        // Arrange
+        var deserializer = new Deserializer();
+        var context = new Context(new Dictionary<string, string>());
+
+        var document = Encoding.UTF8.GetBytes(Xml);
+
+        // Act
+        var (result, _) = await deserializer.ExecuteAsync(document, context, CancellationToken.None);
+
+        // Assert
+        var success = Assert.IsType<BusinessStepResult<Payload>.Success>(result);
+        Assert.Equal(document, success.Value.Xml);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("<Document><Id>DOC-1</Document>")]
+    public async Task ExecuteAsync_WithoutAWellFormedDocument_FailsWithoutRetry(string data)
+    {
+        // Arrange
+        var deserializer = new Deserializer();
+        var context = new Context(new Dictionary<string, string>());
+
+        // Act
+        var (result, _) = await deserializer.ExecuteAsync(Encoding.UTF8.GetBytes(data), context, CancellationToken.None);
+
+        // Assert
+        var failure = Assert.IsType<BusinessStepResult<Payload>.Failure>(result);
+        Assert.False(failure.Retriable);
+    }
+{{- else if eq .bodies "stub" }}
     // Fails from the start: the Deserializer body throws NotImplementedException.
     // The assertions pin the step's framework contract — parse the payload and
     // stamp the business id into the context for the idempotency/incident

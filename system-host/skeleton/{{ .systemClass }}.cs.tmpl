@@ -37,6 +37,10 @@ public sealed class {{ .systemClass }} : ISystemDefinition
             .From(Ports.{{ index $portField .port }})
 {{- end }}
             .Publishes(Messages.{{ index $msgField .publishes }})
+{{- range (get . "alsoPublishes" | default (list)) }}
+{{- if not (hasKey $msgField .) }}{{- fail (printf "a component also publishes message %q, but the system payload carries no contract for it" .) }}{{- end }}
+            .Publishes(Messages.{{ index $msgField . }})
+{{- end }}
             .Calls(Services.Idempotency)
             .Calls(Services.BusinessIncidents);
 {{- else if eq .kind "loader" }}
@@ -98,6 +102,10 @@ public sealed class {{ .systemClass }} : ISystemDefinition
         builder.AddGateway("{{ .appId }}")
             .Exposes(Endpoints.{{ index $endpointField .endpoint }})
             .Publishes(Messages.{{ index $msgField .publishes }})
+{{- range (get . "alsoPublishes" | default (list)) }}
+{{- if not (hasKey $msgField .) }}{{- fail (printf "a component also publishes message %q, but the system payload carries no contract for it" .) }}{{- end }}
+            .Publishes(Messages.{{ index $msgField . }})
+{{- end }}
             .Calls(Services.Idempotency)
             .Calls(Services.BusinessIncidents);
 {{- else }}

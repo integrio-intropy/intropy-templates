@@ -233,6 +233,12 @@ public static class Composition
 {{- end }}
 {{- end }}
             .WithTransformer(new Transformer())
+{{- if eq .payloadEncoding "xml" }}
+            // The message travels as its XML document, not as a JSON object:
+            // Process/Serializer.cs builds the CloudEvent with the document as
+            // its data. The publisher adds Source/Type from the registration above.
+            .WithSerializer(new Serializer())
+{{- else }}
             // The framework's serialize step owns the CloudEvent envelope (Id,
             // Subject, Time, Data) and validates Subject/Time at serialize time;
             // the publisher adds Source/Type from the registration above.
@@ -243,6 +249,7 @@ public static class Composition
 {{- else }}
                 subject: order => order.OrderId,
                 time: order => order.OrderDate))
+{{- end }}
 {{- end }}
             // The sender resolves from DI like every other external dependency;
             // tests swap the SendStep<Context> registration for a FakeTopic.

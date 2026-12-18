@@ -1,0 +1,42 @@
+using CloudNative.CloudEvents;
+using Intropy.Framework.Blocks.Extractor.Steps;
+using Intropy.Framework.Blocks.Shared;
+using Intropy.Framework.Core.Pipeline.Abstractions.Results;
+using Payload = {{ .contracts }}.{{ .payloadType }};
+
+namespace {{ .name }}.Process;
+
+/// <summary>
+/// The message's CloudEvent, with the XML document itself as its data. <c>{{ .publishes }}</c> is a
+/// registry message whose schema is an XSD: it travels as the document's bytes
+/// (<see cref="Payload.DataContentType"/>, as the event's <c>data_base64</c>), not as a JSON object,
+/// and a consumer receives exactly those bytes. The framework's
+/// <c>CloudEventSerializeStep</c> sends the payload record as JSON, so this step replaces it.
+/// The publisher adds the event's source and type.
+/// </summary>
+public class Serializer : SerializeStep<Payload, Context>
+{
+    public override Task<(TechnicalStepResult<CloudEvent> Result, Context Context)> ExecuteAsync(
+        Payload input, Context context, CancellationToken ct)
+    {
+        var cloudEvent = new CloudEvent
+        {
+            Id = Guid.NewGuid().ToString(),
+            Subject = Subject(input),
+            Time = Time(input),
+            DataContentType = Payload.DataContentType,
+            Data = input.Xml,
+        };
+
+        return Task.FromResult<(TechnicalStepResult<CloudEvent>, Context)>(
+            (new TechnicalStepResult<CloudEvent>.Success(cloudEvent), context));
+    }
+
+    /// <summary>The entity the document is about: its business id, read from the document
+    /// (an XPath over <see cref="Payload.Xml"/>). Required: the publisher refuses an event without one.</summary>
+    private static string Subject(Payload document) => throw new NotImplementedException();
+
+    /// <summary>When the event occurred in the source system, read from the document. Required, and
+    /// not the wall-clock time: a consumer's duplicate check keys off it.</summary>
+    private static DateTimeOffset Time(Payload document) => throw new NotImplementedException();
+}

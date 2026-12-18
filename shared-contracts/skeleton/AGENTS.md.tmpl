@@ -19,9 +19,20 @@ exchange exactly these shapes over pub/sub.
 
 - `{{ .name }}.csproj` - the class library project; sibling components point
   their `ProjectReference` at this file.
+{{- if .generated }}
+- `{{ .contract }}` - generated at build time from the registry schema the
+  system pins for its message; there is no source file to edit (see below).
+{{- else }}
 - `{{ .contract }}.cs` - the canonical order contract the extractor publishes and
   the loader consumes (`OrderId`, `CustomerId`, `Status`, `OrderDate`, and `Lines`).
-- `OrderLine.cs` - the line item record embedded in `{{ .contract }}`.
+{{- end }}
+- `OrderLine.cs` - the line item record embedded in the sample contract.
+- `contracts.lock.json` and `schemas/` - the registry messages the system pins
+  and their vendored schemas, written by `intropy message add`. Edit neither
+  by hand.
+- `build/generate-contracts.cs` and `build/RegistryContracts.targets` - the
+  build step that generates a contract type for every pinned message;
+  `Directory.Build.targets` wires it into the build.
 
 ## Build
 
@@ -31,6 +42,31 @@ dotnet build
 
 There is no Taskfile — the library is built implicitly by every referencing
 component's `task build` / `dotnet build`.
+
+## Registry contract types
+
+The build generates a type for each message in `contracts.lock.json` into
+`obj/registry/`, and regenerates when the lock or a schema changes:
+
+- a JSON Schema message becomes a record named by its pin's contract, in the
+  `{{ .name }}` namespace, serialized with System.Text.Json;
+- an XSD message becomes a record named by its pin's contract that carries
+  the XML document as it is (`Xml`, the document's bytes), with the schema's
+  target namespace and root element as constants. It travels as
+  `application/xml` and is never deserialized: components read it with
+  XDocument or XPath. For a message that does want classes, name it in the
+  project file (`<RegistryXmlClasses Include="<message>" />` in an
+  `ItemGroup`) and its schema's types also land in
+  `{{ .name }}.Schemas.<Contract>`, for XmlSerializer.
+
+A contract this project writes by hand, in `<Contract>.cs`, is not
+generated: delete the file to switch the message to the generated type.
+
+To change a registry contract, publish a new schema version in the registry
+and re-pin it with `intropy message add`; never edit the generated files.
+The types are `partial`: add members in a file of your own. The generator is
+`build/generate-contracts.cs`, a .NET file-based program; change its
+generator versions or settings there.
 
 ## Development notes
 

@@ -105,6 +105,12 @@ public class PublishIntegrationTests
         // the subject extractor in Composition.ConfigurePipeline.
         Assert.Equal(new Uri(Constants.EventSource), cloudEvent.Source);
         Assert.Equal(Constants.EventType, cloudEvent.Type);
+{{- if eq .payloadEncoding "xml" }}
+        // The message travels as its XML document: the data is the document's
+        // bytes, not a JSON object.
+        Assert.Equal("application/xml", cloudEvent.DataContentType);
+        Assert.NotEmpty(Assert.IsType<byte[]>(cloudEvent.Data));
+{{- end }}
     }
 {{- else }}
     [Fact]

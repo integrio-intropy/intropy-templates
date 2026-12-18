@@ -15,8 +15,8 @@ CloudEvent.
 | `500 Internal Server Error` | The gateway failed in a way a resend cannot cure; do not resend unchanged |
 
 The gateway runs via its system host. Build and test it with `task build` and
-`task test`; `src/{{ .name }}.http` holds {{ if .empty }}sample requests{{ else }}a sample request for each response{{ end }}.
-{{- if .empty }}
+`task test`; `src/{{ .name }}.http` holds {{ if eq .bodies "stub" }}sample requests{{ else }}a sample request for each response{{ end }}.
+{{- if eq .bodies "stub" }}
 
 The pipeline steps are scaffolded empty (`NotImplementedException`) for a
 migration agent to fill in, and the test suite fails until they land. See

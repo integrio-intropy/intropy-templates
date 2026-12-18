@@ -1,8 +1,8 @@
-# Sample requests for {{ .appId }}{{ if not .empty }}, one per response the gateway gives{{ end }}. Pick the
+# Sample requests for {{ .appId }}{{ if eq .bodies "sample" }}, one per response the gateway gives{{ end }}. Pick the
 # environment (and so {{ "{{" }}host}}) from http-client.env.json: "local" is the port the
 # system host gives the gateway; add one per deployed environment's ingress.
 
-{{ if .empty -}}
+{{ if eq .bodies "stub" -}}
 ### Published: 202 with { requestId, eventId } once the steps are implemented.
 ### Replace the body with a real one as the source shape lands.
 POST {{ "{{" }}host}}{{ .endpointPath }}

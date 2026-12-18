@@ -10,7 +10,7 @@ namespace {{ .name }}.Test.Integration;
 /// </summary>
 public class GatewayTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Test-owned valid input: the source shape is an empty record shell until the
     // real contract is defined, so this deliberately uses its own field names
     // instead of guessing the eventual shape. Replace it with a real request body

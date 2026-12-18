@@ -4,7 +4,10 @@ runtime channel is the system's pub/sub (<system>-pubsub, resolved by the
 topology) and a topic named after the message, unless the producer publishes it
 on a channel of its own (the entry's pubsub/topic), which is how several messages
 share the one topic a loader routes. Only overrides are spelled out: a pubsub
-equal to the system's own stays the Define default. */ -}}
+equal to the system's own stays the Define default. A registry message (one the
+system pins in Contracts/contracts.lock.json) carries its pinned schema version
+in the entry's `schema`, declared with WithSchema; the CLI writes it from the
+lock, so it is never typed here by hand. */ -}}
 using Intropy.Topology;
 {{- if hasKey . "sharedContracts" }}
 using {{ .sharedContracts.name }};
@@ -20,6 +23,10 @@ public static class Messages
 {{- fail (printf "messages %q and %q both derive the Messages.cs field %s — rename one message in the components' scaffold records" (index $seen $field) $m.name $field) }}
 {{- end }}
 {{- $_ := set $seen $field $m.name }}
+{{- $pin := "" }}
+{{- if and (hasKey $m "schema") $m.schema }}
+{{- $pin = printf "\n            .WithSchema(\"%s\")" $m.schema }}
+{{- end }}
 {{- if not (hasKey $m "contract") }}
 {{- fail (printf "message %q carries no contract in the system payload — MessageRef needs the shared .NET type" $m.name) }}
 {{- end }}
@@ -29,14 +36,19 @@ public static class Messages
     /// <summary>{{ $m.contract }} messages, published on the {{ $m.topic }} topic.</summary>
 {{- if and (hasKey $m "pubsub") (ne $m.pubsub $.pubsub) }}
     public static readonly MessageRef<{{ $m.contract }}> {{ $field }} =
-        MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}", "{{ $m.pubsub }}", "{{ $m.topic }}");
+        MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}", "{{ $m.pubsub }}", "{{ $m.topic }}"){{ $pin }};
 {{- else }}
     public static readonly MessageRef<{{ $m.contract }}> {{ $field }} =
-        MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}", topic: "{{ $m.topic }}");
+        MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}", topic: "{{ $m.topic }}"){{ $pin }};
 {{- end }}
 {{- else }}
     /// <summary>{{ $m.contract }} messages; the topic name defaults to the message name.</summary>
+{{- if $pin }}
+    public static readonly MessageRef<{{ $m.contract }}> {{ $field }} =
+        MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}"){{ $pin }};
+{{- else }}
     public static readonly MessageRef<{{ $m.contract }}> {{ $field }} = MessageRef<{{ $m.contract }}>.Define("{{ $m.name }}");
+{{- end }}
 {{- end }}
 {{- end }}
 }

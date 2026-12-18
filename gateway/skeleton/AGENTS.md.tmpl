@@ -50,7 +50,7 @@ mechanism — the status code tells it whether to resend.
 - `src/{{ .componentClass }}.cs` - the component: what it accepts on its endpoint and what it
   publishes (`Inputs`: `Accepts<{{ .payloadType }}Request>()` then `Publishes<{{ .payloadType }}>(...)`),
   with its pipeline's idempotency
-  rule ({{ if .empty }}throwing lambdas to implement{{ else }}`OrderId`/`OrderDate`{{ end }}) and output event rule (subject and time).
+  rule ({{ if eq .bodies "stub" }}throwing lambdas to implement{{ else }}`OrderId`/`OrderDate`{{ end }}) and output event rule (subject and time).
   Incidents take the framework's default name: the business id the `Deserializer`
   sets in `BusinessIncidentContextKeys.BusinessId`, else the request id
   (`request:<id>`).
@@ -62,7 +62,7 @@ mechanism — the status code tells it whether to resend.
 - `src/Model/{{ .payloadType }}Request.cs` - the request body's shape.
 - `src/appsettings.json` - platform-service app ids and the `Gateway` options
   (`MaxRequestBodyBytes`, `RetryAfter`).
-- `src/{{ .name }}.http` - {{ if .empty }}a published, a not-JSON and the probe requests{{ else }}one sample request per response{{ end }}, for a running
+- `src/{{ .name }}.http` - {{ if eq .bodies "stub" }}a published, a not-JSON and the probe requests{{ else }}one sample request per response{{ end }}, for a running
   gateway; `src/http-client.env.json` holds the host per environment.
 - `src/Properties/launchSettings.json` - the local port ({{ .localPort }}) the system
   host serves the gateway on; `local` in `src/http-client.env.json` must match it.
@@ -106,7 +106,7 @@ task test
   throwing in `Transformer`, an output event without a subject) answers `500`
   and is not resent: it needs a fix in the gateway. A business failure answers
   `422` and is not worth resending unchanged.
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
 - The step bodies are scaffolded empty (`NotImplementedException`), and
   `{{ .payloadType }}Request` is an empty record. The idempotency and output-event
   rules stay in `{{ .componentClass }}.Inputs` with throwing lambdas: point them at a

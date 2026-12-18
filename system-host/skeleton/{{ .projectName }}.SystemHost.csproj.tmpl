@@ -14,16 +14,18 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <!-- Intropy.Topology pinned to 2.3.0: the job and gateway kinds
+        <!-- Intropy.Topology pinned to 2.4.0: the job and gateway kinds
              (AddJob, AddGateway, EndpointRef), port mocks
-             (development.Mock(PortRef)), and external ports
+             (development.Mock(PortRef)), external ports
              (PortRef.DefineExternal, development.Settings(PortRef)) with the
-             cursor store minted for a component that reads one. Aspire matches
+             cursor store minted for a component that reads one, and registry
+             messages (MessageRef<T>.WithSchema) declaring the schema version
+             the system pins. Aspire matches
              the version that release depends on. A template release and its
              pin are one atomic unit; bumping the pin is a template change first. -->
         <PackageReference Include="Aspire.Hosting.AppHost" Version="13.6.5" />
-        <PackageReference Include="Intropy.Topology.Aspire" Version="2.3.0" />
-        <PackageReference Include="Intropy.Topology.Generation" Version="2.3.0" />
+        <PackageReference Include="Intropy.Topology.Aspire" Version="2.4.0" />
+        <PackageReference Include="Intropy.Topology.Generation" Version="2.4.0" />
     </ItemGroup>
 
 {{- if hasKey . "sharedContracts" }}

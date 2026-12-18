@@ -2,7 +2,7 @@ using {{ .contracts }};
 using Intropy.Framework.Blocks.Loader.Steps;
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
-using Payload = {{ .contracts }}.{{ pascal .subscribes }};
+using Payload = {{ .contracts }}.{{ .payloadType }};
 
 namespace {{ .name }}.Routes.{{ pascal .subscribes }};
 
@@ -11,7 +11,7 @@ public class Transformer : TransformStep<Payload, Out, Context>
     public override Task<(TechnicalStepResult<Out> Result, Context Context)> ExecuteAsync(
         Payload input, Context context, CancellationToken ct)
     {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
         throw new NotImplementedException();
 {{- else }}
         // Map the canonical order to the destination system's load record.

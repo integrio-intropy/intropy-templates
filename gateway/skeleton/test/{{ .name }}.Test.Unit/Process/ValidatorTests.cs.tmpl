@@ -7,7 +7,7 @@ namespace {{ .name }}.Test.Unit.Process;
 
 public class ValidatorTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Fails from the start: the Validator body throws NotImplementedException.
     // The assertion pins only the step's contract — return a BusinessStepResult —
     // since the rules themselves are defined with the implementation. Add one

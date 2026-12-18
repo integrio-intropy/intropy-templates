@@ -36,7 +36,7 @@ public sealed class {{ .componentClass }} : GatewayComponent
                 .Transform<Transformer>())
             // A stable business identity and source version: per-delivery values (a fresh
             // GUID, the wall-clock time) would let every duplicate through.
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
             .Idempotency(key: (_, _) => throw new NotImplementedException(),
                 at: (_, _) => throw new NotImplementedException())
             .OutputEvent(subject: _ => throw new NotImplementedException(),

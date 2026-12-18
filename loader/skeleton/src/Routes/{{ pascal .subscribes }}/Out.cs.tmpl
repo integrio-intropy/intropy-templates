@@ -1,7 +1,7 @@
 // The destination system's record for this subscribed message.
 namespace {{ .name }}.Routes.{{ pascal .subscribes }};
 
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
 
 public record Out();
 {{- else }}

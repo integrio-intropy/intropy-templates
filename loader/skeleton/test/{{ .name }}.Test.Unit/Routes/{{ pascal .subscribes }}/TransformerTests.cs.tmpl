@@ -2,13 +2,13 @@ using {{ .contracts }};
 using {{ .name }}.Routes.{{ pascal .subscribes }};
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
-using Payload = {{ .contracts }}.{{ pascal .subscribes }};
+using Payload = {{ .contracts }}.{{ .payloadType }};
 
 namespace {{ .name }}.Test.Unit.Routes.{{ pascal .subscribes }};
 
 public class TransformerTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Fails from the start: the Transformer body throws NotImplementedException.
     // The assertion pins the step's framework contract — map the contract
     // record to the destination load record and return Success — and flips
@@ -19,7 +19,13 @@ public class TransformerTests
     {
         // Arrange
         var transformer = new Transformer();
+{{- if hasKey . "registryMessage" }}
+        // The registry message's type is generated from its schema; build a
+        // real one here once the step is implemented.
+        var input = default(Payload)!;
+{{- else }}
         var input = new Payload();
+{{- end }}
 
         // Act
         var (result, _) = await transformer.ExecuteAsync(input, new Context(new Dictionary<string, string>()), CancellationToken.None);

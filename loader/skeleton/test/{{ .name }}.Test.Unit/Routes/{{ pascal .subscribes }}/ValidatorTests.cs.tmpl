@@ -2,13 +2,13 @@ using {{ .contracts }};
 using {{ .name }}.Routes.{{ pascal .subscribes }};
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
-using Payload = {{ .contracts }}.{{ pascal .subscribes }};
+using Payload = {{ .contracts }}.{{ .payloadType }};
 
 namespace {{ .name }}.Test.Unit.Routes.{{ pascal .subscribes }};
 
 public class ValidatorTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Fails from the start: the Validator body throws NotImplementedException.
     // The assertion pins only the step's framework contract — return a
     // BusinessStepResult — since the business rules themselves are defined
@@ -19,7 +19,13 @@ public class ValidatorTests
     {
         // Arrange
         var validator = new Validator();
+{{- if hasKey . "registryMessage" }}
+        // The registry message's type is generated from its schema; build a
+        // real one here once the step is implemented.
+        var input = default(Payload)!;
+{{- else }}
         var input = new Payload();
+{{- end }}
 
         // Act
         var (result, _) = await validator.ExecuteAsync(input, new Context(new Dictionary<string, string>()), CancellationToken.None);

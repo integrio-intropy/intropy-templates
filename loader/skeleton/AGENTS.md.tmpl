@@ -46,7 +46,7 @@ task coverage    # Cobertura report under the integration project's TestResults/
 ```
 
 ## Development notes
-{{ if .empty }}
+{{ if eq .bodies "stub" }}
 - The step bodies throw `NotImplementedException`; `task test` is red until
   they are implemented. The duplicate-ack and business-incident delivery tests
   are not scaffolded; add them with the implementation.

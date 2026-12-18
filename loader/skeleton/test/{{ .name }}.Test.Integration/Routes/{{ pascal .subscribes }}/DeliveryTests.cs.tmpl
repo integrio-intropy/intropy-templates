@@ -19,13 +19,21 @@ namespace {{ .name }}.Test.Integration.Routes.{{ pascal .subscribes }};
 /// </summary>
 public class DeliveryTests
 {
-{{- if .empty }}
+{{- if eq .payloadEncoding "xml" }}
+    // Test-owned valid input: {{ .subscribes }} travels as its XML document,
+    // and this one is a placeholder. Replace it with a real sample of the
+    // message as the steps land.
+    private const string ValidRecord =
+        """<?xml version="1.0" encoding="utf-8"?><Document><Id>DOC-1</Id></Document>""";
+{{- else if eq .bodies "stub" }}
     // Test-owned valid input: the scaffold's contract record is an empty
     // shell until the real shape is defined, so this file deliberately uses
     // its own field names instead of guessing the eventual shape. Replace it
     // with real payload samples as the steps land.
-    private const string ValidRecordJson =
+    private const string ValidRecord =
         """{"sourceRecordId":"REC-1","occurredAt":"2026-01-15T09:30:00+00:00","lines":[{"sku":"SKU-1","quantity":2,"unitPrice":10.0}]}""";
+{{- end }}
+{{- if eq .bodies "stub" }}
 
     // Every test in this suite fails from the start: the framework's
     // BusinessStep wrapper routes the throwing Deserializer as a business
@@ -51,7 +59,7 @@ public class DeliveryTests
         // Arrange
         await using var sut = await LoaderSut.StartAsync();
         var (sidecar, files, idempotency, _) = sut;
-        var cloudEvent = NewDelivery(ValidRecordJson);
+        var cloudEvent = NewDelivery(ValidRecord);
 
         // Act
         var ack = await sidecar.DeliverAsync(cloudEvent);
@@ -72,7 +80,7 @@ public class DeliveryTests
         files.WriteException = new InvalidOperationException("Destination unreachable");
 
         // Act
-        var ack = await sidecar.DeliverAsync(NewDelivery(ValidRecordJson));
+        var ack = await sidecar.DeliverAsync(NewDelivery(ValidRecord));
 
         // Assert: the sidecar redelivers on RETRY; nothing was written,
         // committed, or incident-routed.
@@ -167,6 +175,29 @@ public class DeliveryTests
     }
 {{- end }}
 
+{{- if eq .payloadEncoding "xml" }}
+    /// <summary>
+    /// A delivery envelope of the route's type with a wall-clock Time.
+    /// </summary>
+    /// <remarks>
+    /// {{ .subscribes }} travels as its XML document: the envelope carries the
+    /// document's bytes as <c>application/xml</c> data (<c>data_base64</c>), as
+    /// the extractor publishes it, and the Dapr sidecar hands the loader the
+    /// decoded bytes. The testing library's sidecar (Intropy.Framework.Testing
+    /// 2.1) does not read <c>data_base64</c> and delivers no data, so until the
+    /// framework delivers it as the sidecar does these tests see an empty
+    /// document.
+    /// </remarks>
+    private static CloudEvent NewDelivery(string xml) => new()
+    {
+        Id = Guid.NewGuid().ToString(),
+        Source = new Uri("urn:test:delivery"),
+        Type = Route.Message,
+        Time = DateTimeOffset.UtcNow,
+        DataContentType = "application/xml",
+        Data = System.Text.Encoding.UTF8.GetBytes(xml)
+    };
+{{- else }}
     /// <summary>
     /// A bare delivery envelope, like <c>dapr publish</c> produces: no
     /// Subject, a wall-clock Time. The Deserializer backfills the
@@ -183,4 +214,5 @@ public class DeliveryTests
         DataContentType = "application/json",
         Data = JsonSerializer.Deserialize<JsonElement>(json)
     };
+{{- end }}
 }

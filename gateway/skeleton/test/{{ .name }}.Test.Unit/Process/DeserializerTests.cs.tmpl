@@ -1,5 +1,5 @@
 using System.Text;
-{{- if not .empty }}
+{{- if eq .bodies "sample" }}
 using System.Text.Json;
 {{- end }}
 using {{ .name }}.Model;
@@ -11,7 +11,7 @@ namespace {{ .name }}.Test.Unit.Process;
 
 public class DeserializerTests
 {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
     // Fails from the start: the Deserializer body throws NotImplementedException.
     // The assertions pin the step's contract — parse the body and name the item
     // on the context for incidents — and flip green once the step is

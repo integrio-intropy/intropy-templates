@@ -38,6 +38,13 @@ spec:
         title: Publishes
         description: Logical name of the message this extractor publishes. The Dapr topic and CloudEvents type are the same value; the payload type derives from it.
         pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+      alsoPublishes:
+        type: array
+        title: Also publishes
+        description: The other messages this extractor publishes, on the topic it publishes its publishes message on. The pipeline is typed by publishes; the code decides which message an item is, and the system host declares them all. `intropy int create --publishes` given more than once fills it.
+        items:
+          type: string
+          pattern: "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
       topic:
         type: string
         title: Topic
@@ -98,11 +105,17 @@ spec:
     # The framework release every framework package reference pins. 2.1.0-beta.15
     # is the first with Intropy.Framework.Adapters.Sql (the SQL source).
     frameworkVersion: '2.1.0-beta.15'
+    # How the payload travels: "xml" for a registry message whose schema is
+    # an XSD, carried as its document (application/xml) and never
+    # deserialized; "json" otherwise, the payload record as a JSON object.
+    payloadEncoding: '{{ if and (hasKey . "registryMessage") (hasPrefix "XSD" .registryMessage.format) }}xml{{ else }}json{{ end }}'
     # Whether the step bodies carry the order sample or throw
     # NotImplementedException: "sample" only for a file source with
     # empty=false. A SQL source's sample is its query, so its bodies are
     # always stubs.
-    bodies: '{{ if and (not .empty) (eq .source "file") }}sample{{ else }}stub{{ end }}'
+    # A registry message's payload is its schema's type, not the order the
+    # sample bodies map, so its bodies are always stubs.
+    bodies: '{{ if and (not .empty) (eq .source "file") (not (hasKey . "registryMessage")) }}sample{{ else }}stub{{ end }}'
     # The Dapr state store the SQL source keeps its watermark in. The topology
     # mints it under this name for every component that reads an external
     # port, and the host passes it as Ports__<port>__CursorStore; the
@@ -119,6 +132,10 @@ spec:
     # topology settles from INTROPY_TOPIC_NAME, never this value.
     channel: '{{ get . "topic" | default .publishes }}'
   files:
+    # An XML message's CloudEvent carries the document itself, which the
+    # framework's serialize step does not do.
+    - path: src/Process/Serializer.cs.tmpl
+      when: '{{ eq .payloadEncoding "xml" }}'
     # The query exists only for a SQL source; the folder sweep's tests only
     # for a file source, the watermark's only for a SQL one.
     - path: src/Sql/**
@@ -134,3 +151,7 @@ spec:
         name: '{{ .contracts }}'
         contract: '{{ .payloadType }}'
         empty: '{{ eq .bodies "stub" }}'
+        # A registry message's payload type is generated from the schema the
+        # system pins (shared-contracts' build/generate-contracts.cs) when the
+        # schema is a JSON Schema or an XSD, so no record is rendered for it.
+        generated: '{{ and (hasKey . "registryMessage") (or (hasPrefix "JsonSchema" .registryMessage.format) (eq .payloadEncoding "xml")) }}'

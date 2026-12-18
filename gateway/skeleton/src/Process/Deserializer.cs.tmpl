@@ -1,4 +1,4 @@
-{{- if not .empty }}
+{{- if eq .bodies "sample" }}
 using System.Text.Json;
 {{- end }}
 using {{ .name }}.Model;
@@ -10,7 +10,7 @@ namespace {{ .name }}.Process;
 
 public class Deserializer : DeserializeStep<{{ .payloadType }}Request, Context>
 {
-{{- if not .empty }}
+{{- if eq .bodies "sample" }}
     private static readonly JsonSerializerOptions Options = new() { PropertyNameCaseInsensitive = true };
 {{- end }}
 
@@ -19,7 +19,7 @@ public class Deserializer : DeserializeStep<{{ .payloadType }}Request, Context>
     public override Task<(BusinessStepResult<{{ .payloadType }}Request> Result, Context Context)> ExecuteAsync(
         ReadOnlyMemory<byte> input, Context context, CancellationToken ct)
     {
-{{- if .empty }}
+{{- if eq .bodies "stub" }}
         throw new NotImplementedException();
 {{- else }}
         var order = JsonSerializer.Deserialize<{{ .payloadType }}Request>(input.Span, Options)
