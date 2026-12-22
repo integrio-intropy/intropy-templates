@@ -62,6 +62,11 @@ declaration — an Aspire run backend and a generation backend.
 - `mocks/` — the OpenAPI 3.0.x documents backing the platform-service mocks,
   served by Microcks during `task run`.
 {{- if hasKey . "sharedContracts" }}
+- `build/check-pins.cs` — the registry pin check `task check` runs: each pin
+  `Messages.cs` declares must be the version
+  `{{ dir .sharedContracts.include }}/contracts.lock.json` pins.
+{{- end }}
+{{- if hasKey . "sharedContracts" }}
 - `{{ .sharedContracts.name }}/` — the contract records the messages carry,
   shared by this host and every component project (csproj reference:
   `{{ .sharedContracts.include }}`).
@@ -84,8 +89,10 @@ Redis container backing `{{ .pubsub }}`. Stop with Ctrl+C.
 task run
 ```
 
-Other tasks: `task check` (validate the topology — do this after editing
-edges), `task graph` (print the SystemTopology JSON; add `--development` via
+Other tasks: `task check` (validate the topology
+{{- if hasKey . "sharedContracts" }}, and that every registry pin is the
+version contracts.lock.json pins{{ end }} — do this after editing edges),
+`task graph` (print the SystemTopology JSON; add `--development` via
 `dotnet run -- graph --development` to include the mocks and port file
 resolutions), `task generate` (write Dapr YAML + per-component runtime config
 to `./out`), `task build`.

@@ -31,6 +31,12 @@
         <PackageReference Include="Intropy.Topology.Generation" Version="2.6.0-beta.3" />
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- build/ holds programs `task` runs (the registry pin check), not
+             part of the host. -->
+        <Compile Remove="build/**" />
+    </ItemGroup>
+
 {{- if hasKey . "sharedContracts" }}
     <ItemGroup>
         <!-- Shared contracts project (the workspace's shared-library scaffold).
