@@ -102,7 +102,7 @@ intropy int create system-host -o /tmp/system-host-out \
 requires the `Intropy.Topology.Aspire` / `Intropy.Topology.Generation`
 packages to be resolvable from the configured NuGet feeds.
 
-The Intropy.Topology / .Aspire / .Generation pins sit at **2.6.0-beta.1**. On top of
+The Intropy.Topology / .Aspire / .Generation pins sit at **2.6.0-beta.3**. On top of
 the message-first topology (`MessageRef<T>` replaces `TopicRef`; one
 declaration carries identity + channel + contract), which passes each
 component its pub/sub and topic in `INTROPY_PUBSUB_NAME` and
