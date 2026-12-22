@@ -51,6 +51,10 @@ spec:
     # schema; a record of the same name would be a second definition.
     - path: "{{ .contract }}.cs.tmpl"
       when: '{{ not .generated }}'
+    # The line item the hand-written records embed: nothing uses it when the
+    # only contract is a generated one.
+    - path: "OrderLine.cs.tmpl"
+      when: '{{ if or (not .generated) (get . "contracts") }}true{{ end }}'
     # One more record per element of contracts, rendered from the same shape
     # as {{ .contract }}.cs (keep the two in step).
     - path: "{{ .payload }}.cs.tmpl"

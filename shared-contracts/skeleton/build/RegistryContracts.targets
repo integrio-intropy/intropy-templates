@@ -39,9 +39,24 @@
                       Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
+  <!--
+    The stamp alone decides whether the generator runs, so a generated file
+    deleted by hand would stay missing. The generator lists what it wrote in
+    .outputs: when one of those files is gone, the stamp goes too.
+  -->
+  <Target Name="CheckRegistryContractsOutputs" Condition="Exists('$(RegistryContractsOutput).outputs')">
+    <ReadLinesFromFile File="$(RegistryContractsOutput).outputs">
+      <Output TaskParameter="Lines" ItemName="_RegistryContractsGenerated" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_RegistryContractsMissing Include="@(_RegistryContractsGenerated)" Condition="!Exists('$(RegistryContractsOutput)%(Identity)')" />
+    </ItemGroup>
+    <Delete Files="$(RegistryContractsOutput).stamp" Condition="'@(_RegistryContractsMissing)' != ''" />
+  </Target>
+
   <Target Name="GenerateRegistryContracts"
           BeforeTargets="CoreCompile"
-          DependsOnTargets="ListHandWrittenRegistryContracts"
+          DependsOnTargets="ListHandWrittenRegistryContracts;CheckRegistryContractsOutputs"
           Condition="Exists('$(RegistryContractsLock)')"
           Inputs="@(RegistryContractsInput);$(BaseIntermediateOutputPath)registry.handwritten"
           Outputs="$(RegistryContractsOutput).stamp">

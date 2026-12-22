@@ -22,11 +22,18 @@ exchange exactly these shapes over pub/sub.
 {{- if .generated }}
 - `{{ .contract }}` - generated at build time from the registry schema the
   system pins for its message; there is no source file to edit (see below).
+- `RegistrySamples.{{ .contract }}` (a JSON Schema message) - a sample of it, generated from the
+  same schema (also written to `obj/registry/samples/<message>.json`, the file
+  the system host's `task publish` sends). Every property, with placeholder
+  values of the right type: tests start from it; replace it with a real
+  message when there is one.
 {{- else }}
 - `{{ .contract }}.cs` - the canonical order contract the extractor publishes and
   the loader consumes (`OrderId`, `CustomerId`, `Status`, `OrderDate`, and `Lines`).
 {{- end }}
+{{- if or (not .generated) (get . "contracts") }}
 - `OrderLine.cs` - the line item record embedded in the sample contract.
+{{- end }}
 - `contracts.lock.json` and `schemas/` - the registry messages the system pins
   and their vendored schemas, written by `intropy message add`. Edit neither
   by hand.
