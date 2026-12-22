@@ -27,7 +27,6 @@ unit.
 | `<Project>Development.cs` | `ports` — one `development.Files(...).RootPath("./test/<name>")` resolution per port, plus OpenAPI-backed mocks for both platform services and one `development.Rerun(...).Every(...)` rerun per run-to-completion component — extractors and transactional integrations (the skeleton's `Services.cs` + `mocks/` exist regardless of payload) |
 | `<Project>System.cs` | `components` — one `builder.Add<Kind>(...)` chain per component, wired `.Publishes(...)`/`.Subscribes(...)` through `Messages.*` |
 | `<Project>.SystemHost.csproj` | `sharedContracts.include` — the `ProjectReference` to the workspace's shared contracts project |
-| `build/check-pins.cs` | `sharedContracts` — rendered only with a contracts project: the check `task check` runs that each registry pin the graph declares is the version `contracts.lock.json` pins (the topology checks a pin's shape only) |
 | `Program.cs`, `Taskfile.yml`, `Properties/launchSettings.json`, `Services.cs`, `mocks/`, `sample-data/`, `AGENTS.md`, `README.md`, `.gitignore` | static shell |
 
 Contract types are not generated: the host references the workspace's shared

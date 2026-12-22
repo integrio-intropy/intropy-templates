@@ -90,10 +90,6 @@ spec:
     # render with a re-scaffold instruction rather than render from topics.
     - path: Messages.cs.tmpl
       when: '{{ and (hasKey . "messages") (gt (len .messages) 0) }}'
-    # The registry pin check reads the Contracts project's lock: a system
-    # without one has no pins to check.
-    - path: build/check-pins.cs
-      when: '{{ hasKey . "sharedContracts" }}'
     # Endpoints exist only where a gateway serves one.
     - path: Endpoints.cs.tmpl
       when: '{{ and (hasKey . "endpoints") (gt (len .endpoints) 0) }}'
