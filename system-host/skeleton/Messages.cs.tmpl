@@ -6,8 +6,10 @@ on a channel of its own (the entry's pubsub/topic), which is how several message
 share the one topic a loader routes. Only overrides are spelled out: a pubsub
 equal to the system's own stays the Define default. A registry message (one the
 system pins in Contracts/contracts.lock.json) carries its pinned schema version
-in the entry's `schema`, declared with WithSchema; the CLI writes it from the
-lock, so it is never typed here by hand. */ -}}
+in the entry's `schema`, the version's xRegistry xid
+(/schemagroups/<group>/schemas/<schema>/versions/<version>), declared with
+WithSchemaVersion(group, schema, version); the CLI writes it from the lock, so
+it is never typed here by hand. A malformed xid fails the render. */ -}}
 using Intropy.Topology;
 {{- if hasKey . "sharedContracts" }}
 using {{ .sharedContracts.name }};
@@ -25,7 +27,11 @@ public static class Messages
 {{- $_ := set $seen $field $m.name }}
 {{- $pin := "" }}
 {{- if and (hasKey $m "schema") $m.schema }}
-{{- $pin = printf "\n            .WithSchema(\"%s\")" $m.schema }}
+{{- if not (regexMatch `^/schemagroups/[^/\s"\\]+/schemas/[^/\s"\\]+/versions/[^/\s"\\]+$` $m.schema) }}
+{{- fail (printf "message %q pins schema %q, which is not a schema version xid: expected /schemagroups/<group>/schemas/<schema>/versions/<version> — re-pin it with intropy message add" $m.name $m.schema) }}
+{{- end }}
+{{- $xid := splitList "/" $m.schema }}
+{{- $pin = printf "\n            .WithSchemaVersion(\"%s\", \"%s\", \"%s\")" (index $xid 2) (index $xid 4) (index $xid 6) }}
 {{- end }}
 {{- if not (hasKey $m "contract") }}
 {{- fail (printf "message %q carries no contract in the system payload — MessageRef needs the shared .NET type" $m.name) }}

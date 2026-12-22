@@ -77,7 +77,7 @@ identifiers and the joins from components to them.
 |---|---|---|
 | `name` | string | DNS-1123 system name; becomes `SystemName`. |
 | `topics` | list of `{pubsub, name, contract}` | Derived transport list retained for deploy consumers. Sorted by (pubsub, name). |
-| `messages` | list of `{name, type, contract, publisher, schema?}` — optional | The message-first view, primary input for `Messages.cs`: one entry per produced message (`type` repeats the name). `schema` is present on a registry message the system pins (`intropy message add`): the pinned schema version's xRegistry path, which the declaration carries as `.WithSchema(...)`. The CLI copies it from `Contracts/contracts.lock.json`; it is absent on an internal message. |
+| `messages` | list of `{name, type, contract, publisher, schema?}` — optional | The message-first view, primary input for `Messages.cs`: one entry per produced message (`type` repeats the name). `schema` is present on a registry message the system pins (`intropy message add`): the pinned schema version's xRegistry xid (`/schemagroups/<group>/schemas/<schema>/versions/<version>`), which the declaration carries split into its parts as `.WithSchemaVersion(group, schema, version)`; a malformed xid fails the render. The CLI copies it from `Contracts/contracts.lock.json`; it is absent on an internal message. |
 | `ports` | list of `{name, kind?}` | The skeleton derives the PascalCase `Ports` identifier. `kind` is `binding` (the default, omitted) or `external`: a system the component reaches through a client of its own (a database, an HTTP API), declared with `PortRef.DefineExternal`. An external port gets no binding, no folder and no `Files(...)` resolution — only a commented `Settings(...)` line — and can be read, written, or both. Sorted by name. |
 | `endpoints` | list of `{name, path}` — optional | The gateways' HTTP endpoints, kept apart from `ports` (the host resolves every port to a file binding). The skeleton derives the PascalCase `Endpoints` identifier. |
 | `components` | list of `{appId, kind, …}` | `kind` is `extractor`, `loader`, `transactional-integration`, `job`, or `gateway`. Extractors carry scalar `publishes`, loaders carry scalar `subscribes`, transactional integrations carry `fromPort`/`toPort`, jobs carry nothing more, and gateways carry `publishes` and `endpoint`. Extractors and gateways may also carry `alsoPublishes`, the other messages they publish: one `.Publishes(...)` each, after the `publishes` message's. All are raw names; the skeleton joins them to the `Messages`/`Ports`/`Endpoints` fields. |
@@ -98,9 +98,11 @@ intropy int create system-host -o /tmp/system-host-out \
   -f system-host/examples/minimal.yaml --template-version main --no-input
 ```
 
-`examples/empty.yaml` covers the empty-system render. Building a render
-requires the `Intropy.Topology.Aspire` / `Intropy.Topology.Generation`
-packages to be resolvable from the configured NuGet feeds.
+`examples/empty.yaml` covers the empty-system render, and
+`examples/registry.yaml` a registry message pinned to a schema version.
+Building a render requires the `Intropy.Topology.Aspire` /
+`Intropy.Topology.Generation` packages to be resolvable from the configured
+NuGet feeds.
 
 The Intropy.Topology / .Aspire / .Generation pins sit at **2.6.0-beta.3**. On top of
 the message-first topology (`MessageRef<T>` replaces `TopicRef`; one
@@ -112,9 +114,9 @@ gateway kind and 2.2.0 the job kind (`AddJob`) and port mocks
 from Microcks locally), and 2.3.0 external ports (`PortRef.DefineExternal`,
 `development.Settings(port)`) with a cursor store minted for each component
 that reads one, 2.4.0 gateway endpoints that name their consumers, 2.5.0
-short component names qualified by a prefix, and 2.6.0-beta.1 registry
-messages (`MessageRef<T>.WithSchema(xid)`, emitted as the graph message's
-`schema`). Do not lower any pin: the declaration shape and the
+short component names qualified by a prefix, and 2.6.0-beta.2 registry
+messages (`MessageRef<T>.WithSchemaVersion(group, schema, version)`, emitted
+as the graph message's `schema`). Do not lower any pin: the declaration shape and the
 run semantics require it (message-first refs, pinned registry messages, transactional `From`/`To`
 ports, run-to-completion terminal state, the channel variables the framework
 reads, the job kind the job template's records name). A

@@ -1,0 +1,33 @@
+# Render fixture: a system whose message is a registry message, pinned in
+# Contracts/contracts.lock.json by `intropy message add`. The entry's schema is
+# the pinned version's xRegistry xid; Messages.cs declares it as
+# .WithSchemaVersion(group, schema, version), and a malformed xid fails the
+# render. Building the render needs a Contracts sibling that defines
+# OrderShipped (generated from the pinned schema, or a hand-written record).
+#   intropy int create system-host -o /tmp/system-host-registry -f system-host/examples/registry.yaml --template-version main --no-input
+name: shipping-flow
+topics:
+  - pubsub: pubsub
+    name: io.example.orders.shipped
+    contract: OrderShipped
+messages:
+  - name: io.example.orders.shipped
+    type: io.example.orders.shipped
+    contract: OrderShipped
+    publisher: shipment-extractor
+    schema: /schemagroups/io.example.orders/schemas/order-shipped/versions/2
+ports:
+  - name: shipment-extractor-source
+  - name: shipment-loader-destination
+components:
+  - appId: shipment-extractor
+    kind: extractor
+    publishes: io.example.orders.shipped
+    port: shipment-extractor-source
+  - appId: shipment-loader
+    kind: loader
+    subscribes: io.example.orders.shipped
+    port: shipment-loader-destination
+sharedContracts:
+  name: Contracts
+  include: ../Contracts/Contracts.csproj
