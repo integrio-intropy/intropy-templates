@@ -6,18 +6,20 @@ using Intropy.Framework.Adapters.File;
 using Intropy.Framework.Blocks.Shared;
 using Microsoft.Extensions.DependencyInjection;
 using Intropy.Framework.Hosting.Jobs;
+{{- if .idempotency }}
 using Intropy.Contracts.IdempotencyService;
 using Action = Intropy.Contracts.IdempotencyService.Action;
+{{- end }}
 
 namespace {{ .name }}.Test.Integration;
 
 /// <summary>
-/// The full pipeline (deserialize → validate → idempotency → transform →
+/// The full pipeline (deserialize → validate → {{ if .idempotency }}idempotency → {{ end }}transform →
 /// serialize → publish) over one inbound sweep, with <see cref="FakeTopic{TCtx}"/>
 /// at the publish edge. The pipeline is built exactly as production composition
-/// does — only the four externals are faked — and assertions read fake state
+/// does — only the externals are faked — and assertions read fake state
 /// directly. These tests pin the sweep's consumption contract: published,
-/// duplicate-cancelled, and incident-routed files are all deleted; technical
+/// {{ if .idempotency }}duplicate-cancelled, {{ end }}and incident-routed files are all deleted; technical
 /// failures stay and are counted.
 /// </summary>
 public class SweepTests
@@ -34,24 +36,27 @@ public class SweepTests
     // BusinessStep wrapper routes the throwing Deserializer as a business
     // incident, so each file is consumed with nothing published — the exact
     // opposite of the published/kept outcomes these tests pin. Each failure
-    // flips green as the steps are implemented — no test edits needed. Three tests from the full
-    // sample suite are deliberately not scaffolded in empty mode:
+    // flips green as the steps are implemented — no test edits needed. {{ if .idempotency }}Three tests{{ else }}One test{{ end }} from the full
+    // sample suite {{ if .idempotency }}are{{ else }}is{{ end }} deliberately not scaffolded in empty mode:
     // Sweep_WithBusinessFailure_RoutesIncidentAndConsumesFileWithoutCommit
     // (which input fails validation is decided by the Validator implementation,
     // and with an unimplemented pipeline its assertions hold vacuously — it
-    // cannot prove the incident routing it exists to pin),
+    // cannot prove the incident routing it exists to pin){{ if not .idempotency }}. Add it as
+    // the Validator lands.
+{{- else }},
     // Sweep_WithDuplicate_CancelsAndDeletesWithoutPublishing and
     // Sweep_WhenDeleteFails_KeepsFileAndIdempotencyCatchesTheRedelivery
     // (both simulate a duplicate via idempotency.NextStatus, which only takes
     // effect once the idempotency extractor lambdas in
     // Composition.ConfigurePipeline are implemented). Add them as the
     // corresponding implementation lands.
+{{- end }}
 
     [Fact]
     public async Task Sweep_WithValidFile_PublishesAndDeletesSourceFile()
     {
         // Arrange
-        var (job, files, topic, idempotency, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}idempotency, {{ end }}_) = CreateSut();
         files.AddFile("record-1.json", ValidRecordJson);
 
         // Act
@@ -63,7 +68,9 @@ public class SweepTests
         Assert.Equal(0, summary.Skipped);
         Assert.Single(topic.Events);
         Assert.Empty(files.Files);
+{{- if .idempotency }}
         Assert.Single(idempotency.Committed);
+{{- end }}
     }
 
     [Fact]
@@ -71,7 +78,7 @@ public class SweepTests
     {
         // Arrange: SendException surfaces as a technical failure, matching a
         // dead broker in production.
-        var (job, files, topic, _, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}_, {{ end }}_) = CreateSut();
         files.AddFile("record-1.json", ValidRecordJson);
         topic.SendException = new InvalidOperationException("Broker unreachable");
 
@@ -88,7 +95,7 @@ public class SweepTests
     {
         // Arrange: a listed-but-unreadable file is a stuck file — counted and
         // kept so the run exits 1, while the remaining file still processes.
-        var (job, files, topic, _, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}_, {{ end }}_) = CreateSut();
         files.AddUnreadableFile("corrupt.json");
         files.AddFile("record-1.json", ValidRecordJson);
 
@@ -111,7 +118,7 @@ public class SweepTests
     public async Task Sweep_WithValidFile_PublishesAndDeletesSourceFile()
     {
         // Arrange
-        var (job, files, topic, idempotency, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}idempotency, {{ end }}_) = CreateSut();
         files.AddFile("order-1.json", ValidOrderJson);
 
         // Act
@@ -124,14 +131,17 @@ public class SweepTests
         var published = Assert.Single(topic.Events);
         Assert.Equal("ORD-1001", published.Subject);
         Assert.Empty(files.Files);
+{{- if .idempotency }}
         Assert.Single(idempotency.Committed);
+{{- end }}
     }
+{{- if .idempotency }}
 
     [Fact]
     public async Task Sweep_WithDuplicate_CancelsAndDeletesWithoutPublishing()
     {
         // Arrange: the idempotency service has already seen this order.
-        var (job, files, topic, idempotency, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}idempotency, {{ end }}_) = CreateSut();
         files.AddFile("order-1.json", ValidOrderJson);
         idempotency.NextStatus = new StatusResponse(Action.Ignore, Reason.SameData);
 
@@ -147,15 +157,16 @@ public class SweepTests
         Assert.Empty(files.Files);
         Assert.Empty(idempotency.Committed);
     }
+{{- end }}
 
     [Fact]
     public async Task Sweep_WithBusinessFailure_RoutesIncidentAndConsumesFileWithoutCommit()
     {
         // Arrange: no lines — the Validator's "Order must contain at least one
-        // line" branch. A business failure never retries the poison file, and
+        // line" branch. A business failure never retries the poison file{{ if .idempotency }}, and
         // never commits idempotency (a corrected redelivery must not cancel as
-        // seen-before).
-        var (job, files, topic, idempotency, incidents) = CreateSut();
+        // seen-before){{ end }}.
+        var (job, files, topic, {{ if .idempotency }}idempotency, {{ end }}incidents) = CreateSut();
         files.AddFile("order-1.json",
             """{"orderId":"ORD-1001","customerId":"CUST-42","status":"Pending","orderDate":"2026-01-15T09:30:00+00:00","lines":[]}""");
 
@@ -168,7 +179,9 @@ public class SweepTests
         Assert.Equal(0, summary.Skipped);
         Assert.Equal(0, topic.Count);
         Assert.Empty(files.Files);
+{{- if .idempotency }}
         Assert.Empty(idempotency.Committed);
+{{- end }}
         var incident = Assert.Single(incidents.Incidents);
         Assert.Equal("Order must contain at least one line", incident.Data.Description);
     }
@@ -178,7 +191,7 @@ public class SweepTests
     {
         // Arrange: SendException surfaces as a technical failure, matching a
         // dead broker in production.
-        var (job, files, topic, _, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}_, {{ end }}_) = CreateSut();
         files.AddFile("order-1.json", ValidOrderJson);
         topic.SendException = new InvalidOperationException("Broker unreachable");
 
@@ -189,6 +202,7 @@ public class SweepTests
         Assert.Equal(1, summary.Failed);
         Assert.True(files.Files.ContainsKey("order-1.json"));
     }
+{{- if .idempotency }}
 
     [Fact]
     public async Task Sweep_WhenDeleteFails_KeepsFileAndIdempotencyCatchesTheRedelivery()
@@ -196,7 +210,7 @@ public class SweepTests
         // Arrange: publish succeeds but the delete fails — the file is
         // re-processed on the next run and idempotency must cancel the
         // duplicate, so exactly-once survives a delete failure.
-        var (job, files, topic, idempotency, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}idempotency, {{ end }}_) = CreateSut();
         files.AddFile("order-1.json", ValidOrderJson);
         files.SetDeleteException("order-1.json", new InvalidOperationException("Source refuses deletes"));
 
@@ -217,13 +231,14 @@ public class SweepTests
         Assert.Single(topic.Events); // no double-publish
         Assert.Empty(files.Files);
     }
+{{- end }}
 
     [Fact]
     public async Task Sweep_WithUnreadableFile_FailsLoudlyAndNeverBlocksTheBatch()
     {
         // Arrange: a listed-but-unreadable file is a stuck file — counted and
         // kept so the run exits 1, while the remaining file still processes.
-        var (job, files, topic, _, _) = CreateSut();
+        var (job, files, topic, {{ if .idempotency }}_, {{ end }}_) = CreateSut();
         files.AddUnreadableFile("corrupt.json");
         files.AddFile("order-1.json", ValidOrderJson);
 
@@ -242,19 +257,19 @@ public class SweepTests
 
     /// <summary>
     /// Resolves the component's run-to-completion job from the real DI graph with
-    /// only the four externals faked (see <see cref="FakeEdges"/>): the keyed source
-    /// adapter (<see cref="InMemoryFileAdapter"/>), the two platform-service clients,
+    /// only the externals faked (see <see cref="FakeEdges"/>): the keyed source
+    /// adapter (<see cref="InMemoryFileAdapter"/>), the {{ if .idempotency }}two platform-service clients{{ else }}business-incident client{{ end }},
     /// and the publish edge (a <see cref="FakeTopic{TCtx}"/> registered in DI in place
     /// of the production <c>SendStep&lt;Context&gt;</c>). One run of the job is one sweep.
     /// </summary>
     private static (IJob Job, InMemoryFileAdapter Files, FakeTopic<Context> Topic,
-        FakeIdempotencyServiceClient Idempotency, FakeBusinessIncidentServiceClient Incidents)
+        {{ if .idempotency }}FakeIdempotencyServiceClient Idempotency, {{ end }}FakeBusinessIncidentServiceClient Incidents)
         CreateSut()
     {
         var edges = new FakeEdges();
         var provider = edges.CreateServices().BuildServiceProvider();
         var job = provider.GetRequiredService<IJob>();
 
-        return (job, edges.Files, edges.Topic, edges.Idempotency, edges.Incidents);
+        return (job, edges.Files, edges.Topic, {{ if .idempotency }}edges.Idempotency, {{ end }}edges.Incidents);
     }
 }

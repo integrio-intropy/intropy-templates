@@ -16,7 +16,9 @@
 {{- end }}
 
   "PlatformServices": {
+{{- if .idempotency }}
     "IdempotencyServiceAppId": "{{ .idempotencyAppId }}",
+{{- end }}
     "BusinessIncidentServiceAppId": "{{ .businessIncidentsAppId }}"
   }
 }

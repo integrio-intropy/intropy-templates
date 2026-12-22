@@ -18,7 +18,9 @@ using Intropy.Framework.Hosting.StatefulSweeps;
 {{- else }}
 using Intropy.Framework.Hosting.FileSweeps;
 {{- end }}
+{{- if .idempotency }}
 using Intropy.IdempotencyService.Client;
+{{- end }}
 using Intropy.Telemetry;
 using Intropy.Telemetry.ConsoleApp;
 using Microsoft.Extensions.Configuration;
@@ -99,6 +101,7 @@ public static class Composition
         });
 
         services.AddSingleton(_ => new DaprClientBuilder().Build());
+{{- if .idempotency }}
 
         // Registered after the DaprClient above on purpose: AddIdempotencyServiceClient
         // contributes its own DaprClient registration (camelCase JSON + string enums),
@@ -108,6 +111,7 @@ public static class Composition
             c.AppId = configuration["PlatformServices:IdempotencyServiceAppId"]
                       ?? "idempotency-service.services";
         });
+{{- end }}
 
         services.AddBusinessIncidentServiceClient(c =>
         {
@@ -201,10 +205,10 @@ public static class Composition
 
     /// <summary>
     /// Configures the extract pipeline of the <see cref="Constants.SourcePort"/> route against
-    /// the DI graph. Every external dependency — sender, idempotency, business incidents —
+    /// the DI graph. Every external dependency — sender, {{ if .idempotency }}idempotency, {{ end }}business incidents —
     /// resolves from the provider, so a test swaps any of them by swapping its registration.
     /// The framework builds the pipeline for the port, so it stamps the port on every
-    /// published event and keeps the idempotency records per port.
+    /// published event{{ if .idempotency }} and keeps the idempotency records per port{{ end }}.
     /// </summary>
     public static ExtractorBuilder<Source{{ .payloadType }}, {{ .payloadType }}, Context> ConfigurePipeline(
         ExtractorBuilder<Source{{ .payloadType }}, {{ .payloadType }}, Context> builder, IServiceProvider provider)
@@ -212,7 +216,10 @@ public static class Composition
         return builder
             .WithDeserializer(new Deserializer())
             .WithValidator(new Validator())
-{{- if eq .source "sql" }}
+{{- if not .idempotency }}
+            // No idempotency check: a {{ if eq .source "sql" }}range whose watermark was not saved{{ else }}file whose delete failed{{ end }}
+            // after publishing is published again on the next run.
+{{- else if eq .source "sql" }}
             // The SQL source keys each read by the watermark range it covers, so a range
             // read again after a failed run is recognised as a duplicate.
             .WithSourceIdempotency()

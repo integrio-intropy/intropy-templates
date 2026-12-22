@@ -1,0 +1,8 @@
+# Render fixture: no idempotency. The pipeline has no duplicate check and the
+# project carries no Idempotency Service client, config key or test fake.
+#   intropy int create extractor -o /tmp/extractor-no-idempotency -f extractor/examples/no-idempotency.yaml --template-version main --no-input
+name: OrderExtractor
+organization: Fluxia
+publishes: orders
+empty: false
+idempotency: false

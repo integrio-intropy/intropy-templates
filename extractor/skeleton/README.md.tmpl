@@ -3,8 +3,8 @@
 
 An Intropy extractor. Each run queries the `{{ .port }}` source port's database
 for the rows after its watermark (`src/Sql/Query.sql`), runs them as one message
-through an extractor pipeline (deserialize, validate, idempotency check,
-transform) and publishes the result as the `{{ .publishes }}` message on the
+through an extractor pipeline (deserialize, validate, {{ if .idempotency }}idempotency check,
+{{ end }}transform) and publishes the result as the `{{ .publishes }}` message on the
 system's pub/sub (topic `{{ .channel }}`). The watermark then moves past the
 rows; a failed run reads the same range again. In production it runs as a
 CronJob against SQL Server; locally it reads a SQLite file.
@@ -21,7 +21,7 @@ scheduled run (CronJob in production, the system host locally)
 read {{ .port }}: the rows after the watermark, as one JSON array
    │
    ▼
-Deserializer ──▶ Validator ──▶ idempotency check ──▶ Transformer
+Deserializer ──▶ Validator ──▶ {{ if .idempotency }}idempotency check ──▶ {{ end }}Transformer
    │
    ▼
 CloudEvent '{{ .publishes }}' published ──▶ watermark moves to the highest ChangeId
@@ -35,8 +35,10 @@ Off the happy path:
 - **No new rows:** nothing is published and the watermark stays.
 - **Invalid data:** the `Validator` routes a business incident; the rows are
   consumed and the watermark moves past them.
+{{- if .idempotency }}
 - **Duplicate:** a range already published is cancelled by the idempotency
   check, and the watermark moves.
+{{- end }}
 - **Technical failure** (e.g. the broker is down, or the database can't be
   read): the range stays pending, the run exits 1, and the next run reads
   exactly that range again.
@@ -72,7 +74,7 @@ See `AGENTS.md` for the component's names, ports and key files, and
 
 An Intropy extractor. Each run sweeps the `{{ .port }}` source port once,
 runs every file through an extractor pipeline (deserialize, validate,
-idempotency check, transform) and publishes the result as the
+{{ if .idempotency }}idempotency check, {{ end }}transform) and publishes the result as the
 `{{ .publishes }}` message on the system's pub/sub (topic `{{ .channel }}`).
 A published file is deleted; a failed one stays for the next run. In
 production it runs as a CronJob.
@@ -91,7 +93,7 @@ scheduled run (CronJob in production, the system host locally)
 sweep {{ .port }} ──▶ per file:
    │
    ▼
-Deserializer ──▶ Validator ──▶ idempotency check ──▶ Transformer
+Deserializer ──▶ Validator ──▶ {{ if .idempotency }}idempotency check ──▶ {{ end }}Transformer
    │
    ▼
 CloudEvent '{{ .publishes }}' published ──▶ source file deleted ──▶ next file
@@ -104,8 +106,10 @@ Off the happy path:
 
 - **Invalid data:** the `Validator` routes a business incident and the file is
   deleted without publishing.
+{{- if .idempotency }}
 - **Duplicate:** the idempotency check cancels the file; it is deleted without
   publishing.
+{{- end }}
 - **Technical failure** (e.g. the broker is down, or the file can't be read):
   the file stays for the next run, the other files still run, and the run
   exits 1.
