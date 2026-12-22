@@ -50,6 +50,13 @@ task coverage    # Cobertura report under the integration project's TestResults/
 - The step bodies throw `NotImplementedException`; `task test` is red until
   they are implemented. The duplicate-ack and business-incident delivery tests
   are not scaffolded; add them with the implementation.
+{{- if hasKey . "registryMessage" }}
+- They are stubs because `{{ .subscribes }}` is a registry message: its payload
+  is `{{ .payloadType }}`, generated from the pinned schema, and what the
+  destination needs from it is yours to decide. The tests are the
+  specification and start from `RegistrySamples.{{ .payloadType }}`, a sample
+  generated from the same schema.
+{{- end }}
 - Stamp the `Constants.ContextKeyCloudEventSubject` / `ContextKeyCloudEventTime`
   context keys from a stable business id and timestamp in the `Deserializer`;
   idempotency keys off them.

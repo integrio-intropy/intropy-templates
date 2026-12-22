@@ -1,4 +1,5 @@
-using {{ .contracts }};
+{{ if hasKey . "registryMessage" }}using System.Text.Json;
+{{ end }}using {{ .contracts }};
 using {{ .name }}.Routes.{{ pascal .subscribes }};
 using Intropy.Framework.Blocks.Shared;
 using Intropy.Framework.Core.Pipeline.Abstractions.Results;
@@ -20,9 +21,8 @@ public class ValidatorTests
         // Arrange
         var validator = new Validator();
 {{- if hasKey . "registryMessage" }}
-        // The registry message's type is generated from its schema; build a
-        // real one here once the step is implemented.
-        var input = default(Payload)!;
+        // The sample the contracts build makes from the message's schema.
+        var input = JsonSerializer.Deserialize<Payload>(RegistrySamples.{{ .payloadType }})!;
 {{- else }}
         var input = new Payload();
 {{- end }}

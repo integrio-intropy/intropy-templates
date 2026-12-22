@@ -3,6 +3,9 @@ using CloudNative.CloudEvents;
 using Intropy.Contracts.IdempotencyService;
 using Intropy.Framework.Testing.Delivery;
 using Action = Intropy.Contracts.IdempotencyService.Action;
+{{- if hasKey . "registryMessage" }}
+using {{ .contracts }};
+{{- end }}
 using {{ .name }}.Routes.{{ pascal .subscribes }};
 
 namespace {{ .name }}.Test.Integration.Routes.{{ pascal .subscribes }};
@@ -25,13 +28,18 @@ public class DeliveryTests
     // message as the steps land.
     private const string ValidRecord =
         """<?xml version="1.0" encoding="utf-8"?><Document><Id>DOC-1</Id></Document>""";
+{{- else if hasKey . "registryMessage" }}
+    // Valid input: the sample of {{ .subscribes }} the contracts build makes
+    // from its schema (right in shape, placeholder in value). Replace it with
+    // a real message when there is one.
+    private const string ValidRecord = RegistrySamples.{{ .payloadType }};
 {{- else if eq .bodies "stub" }}
     // Test-owned valid input: the scaffold's contract record is an empty
     // shell until the real shape is defined, so this file deliberately uses
     // its own field names instead of guessing the eventual shape. Replace it
     // with real payload samples as the steps land.
     private const string ValidRecord =
-        """{"sourceRecordId":"REC-1","occurredAt":"2026-01-15T09:30:00+00:00","lines":[{"sku":"SKU-1","quantity":2,"unitPrice":10.0}]}""";
+        """{"sourceRecordId":"REC-1","occurredAt":"2026-01-15T09:30:00+00:00"}""";
 {{- end }}
 {{- if eq .bodies "stub" }}
 

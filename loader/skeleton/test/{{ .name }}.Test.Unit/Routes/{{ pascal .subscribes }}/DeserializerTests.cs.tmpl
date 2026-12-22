@@ -54,8 +54,13 @@ public class DeserializerTests
     // stamp the business id into the context for the idempotency/incident
     // wiring downstream — and flip green once the step is implemented. Add
     // branch tests (malformed payload, missing fields) with the real shape.
-    // The input is test-owned (see DeliveryIntegrationTests); replace it with
-    // a real payload sample when the contract shape is defined.
+{{- if hasKey . "registryMessage" }}
+    // The input is the sample of {{ .subscribes }} the contracts build makes
+    // from its schema; replace it with a real message when there is one.
+{{- else }}
+    // The input is test-owned (see DeliveryTests); replace it with a real
+    // payload sample when the contract shape is defined.
+{{- end }}
     [Fact]
     public async Task ExecuteAsync_WithValidPayload_ReturnsSuccessAndStampsBusinessIdInContext()
     {
@@ -63,7 +68,11 @@ public class DeserializerTests
         // (no Subject/Time on the context).
         var deserializer = new Deserializer();
         var context = new Context(new Dictionary<string, string>());
-        var json = """{"sourceRecordId":"REC-1","occurredAt":"2026-01-15T09:30:00+00:00","lines":[{"sku":"SKU-1","quantity":2,"unitPrice":10.0}]}""";
+{{- if hasKey . "registryMessage" }}
+        var json = RegistrySamples.{{ .payloadType }};
+{{- else }}
+        var json = """{"sourceRecordId":"REC-1","occurredAt":"2026-01-15T09:30:00+00:00"}""";
+{{- end }}
         var payload = Encoding.UTF8.GetBytes(json);
 
         // Act
@@ -71,7 +80,7 @@ public class DeserializerTests
 
         // Assert
         Assert.IsType<BusinessStepResult<Payload>.Success>(result);
-        Assert.False(string.IsNullOrWhiteSpace(resultContext.Metadata[Constants.ContextKeyOrderId]));
+        Assert.False(string.IsNullOrWhiteSpace(resultContext.Metadata[Constants.ContextKeyBusinessId]));
     }
 {{- else }}
     private const string Json =
@@ -108,7 +117,7 @@ public class DeserializerTests
         var (_, resultContext) = await deserializer.ExecuteAsync(payload, context, CancellationToken.None);
 
         // Assert
-        Assert.Equal("ORD-1001", resultContext.Metadata[Constants.ContextKeyOrderId]);
+        Assert.Equal("ORD-1001", resultContext.Metadata[Constants.ContextKeyBusinessId]);
     }
 
     [Fact]

@@ -9,6 +9,11 @@ long-running worker; in production it runs as a Deployment.
 
 The pipeline steps were scaffolded empty: each throws
 `NotImplementedException` until it is implemented.
+{{- if hasKey . "registryMessage" }} `{{ .subscribes }}` is a
+registry message, so its payload is the type generated from its pinned schema,
+and what the destination takes from it is yours to write; the tests say what
+each step must do.
+{{- end }}
 {{- end }}
 
 ## How a message flows

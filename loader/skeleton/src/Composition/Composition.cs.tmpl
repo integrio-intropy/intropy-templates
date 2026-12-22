@@ -130,6 +130,6 @@ public static class Composition
 
     /// <summary>The business identifier a message is about, for business incidents: the id
     /// the Deserializer stamped, else the CloudEvent subject.</summary>
-    private static string BusinessId(Context ctx) => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyOrderId,
+    private static string BusinessId(Context ctx) => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyBusinessId,
         ctx.Metadata.GetValueOrDefault(Constants.ContextKeyCloudEventSubject, "unknown"));
 }

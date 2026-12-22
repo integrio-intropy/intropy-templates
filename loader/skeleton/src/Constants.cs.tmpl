@@ -21,5 +21,7 @@ public static class Constants
     public const string ContextKeyCloudEventSubject = CloudEventContextKeys.Subject;
     public const string ContextKeyCloudEventTime = CloudEventContextKeys.Time;
 
-    public const string ContextKeyOrderId = "order_id";
+    // The business id of the record a pipeline handles: stamped by the
+    // Deserializer, it names the record in business incidents.
+    public const string ContextKeyBusinessId = "business_id";
 }

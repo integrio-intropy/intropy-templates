@@ -261,9 +261,9 @@ public static class Composition
                 subjectExtractor: ctx => ctx.Metadata[Constants.ContextKeyIdempotencyKey]);
 {{- else }}
             .WithBusinessIncidents(
-                messageIdExtractor: ctx => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyOrderId,
+                messageIdExtractor: ctx => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyBusinessId,
                     ctx.Metadata.GetValueOrDefault(Constants.ContextKeyFileName, "unknown")),
-                subjectExtractor: ctx => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyOrderId,
+                subjectExtractor: ctx => ctx.Metadata.GetValueOrDefault(Constants.ContextKeyBusinessId,
                     ctx.Metadata.GetValueOrDefault(Constants.ContextKeyFileName, "unknown")));
 {{- end }}
     }

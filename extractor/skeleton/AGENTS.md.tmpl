@@ -99,6 +99,13 @@ task coverage    # Cobertura report under the integration project's TestResults/
 {{- else if eq .bodies "stub" }}
 - The step bodies and the idempotency id/date extractors throw
   `NotImplementedException`; `task test` is red until they are implemented.
+{{- if hasKey . "registryMessage" }}
+  They are stubs because `{{ .publishes }}` is a registry message: its payload
+  is `{{ .payloadType }}`, generated from the pinned schema, and only you know
+  how the source maps onto it. The tests are the specification: implement the
+  steps until they pass, then give `Model/Source{{ .payloadType }}` and the
+  tests' placeholder inputs the real source shape.
+{{- end }}
   The business-incident, duplicate-cancel and delete-failure sweep tests are
   not scaffolded; add them with the implementation.
 {{- else }}

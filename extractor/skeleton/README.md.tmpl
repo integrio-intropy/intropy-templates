@@ -80,6 +80,11 @@ production it runs as a CronJob.
 
 The pipeline steps were scaffolded empty: each throws
 `NotImplementedException` until it is implemented.
+{{- if hasKey . "registryMessage" }} `{{ .publishes }}` is a
+registry message, so its payload is the type generated from its pinned schema,
+and the mapping from the source onto it is yours to write; the tests say what
+each step must do.
+{{- end }}
 {{- end }}
 
 ## How a run flows

@@ -72,7 +72,7 @@ public class Deserializer : DeserializeStep<Payload, Context>
         var order = JsonSerializer.Deserialize<Payload>(input.Span,
             new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
 
-        context.Metadata[Constants.ContextKeyOrderId] = order.OrderId;
+        context.Metadata[Constants.ContextKeyBusinessId] = order.OrderId;
 
         // The idempotency check keys off the CloudEvent Subject/Time context
         // keys the host projected from the envelope. Stamp both from the

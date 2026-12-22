@@ -53,6 +53,8 @@ public static class Constants
 
     // Set by the framework on every source file's context before the pipeline runs.
     public const string ContextKeyFileName = SourceContextKeys.FileName;
-    public const string ContextKeyOrderId = "order_id";
+    // The business id of the record a pipeline handles: stamped by the
+    // Deserializer, it names the record in business incidents.
+    public const string ContextKeyBusinessId = "business_id";
 {{- end }}
 }
