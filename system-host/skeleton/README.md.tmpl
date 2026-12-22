@@ -20,8 +20,8 @@ are long-running services and stay up for the whole host run.
 ## Trigger a component
 
 ```bash
-task seed       # drop the sample order into the port folder (run-to-completion components sweep it)
-task publish    # publish the sample order to the topic through a running sidecar
+task seed       # drop the sample files into the port folder (run-to-completion components sweep them)
+task publish    # publish a sample message to the topic through a running sidecar
 ```
 
 `task seed` exists only when a component sweeps a folder port: an extractor's
@@ -62,9 +62,10 @@ and port file resolutions) to the graph document.
   extractors and transactional integrations)
 - `Services.cs` — the platform services the blocks call via `.Calls(...)`
 - `mocks/` — the OpenAPI documents backing the local service mocks
-- `sample-data/sample-order-status-0.json` and
-  `sample-data/sample-order-status-1.json` — the sample orders used by
-  `task seed`; `task publish` publishes the status-0 sample
+- `sample-data/sample-0.json` and `sample-data/sample-1.json` — the sample
+  files `task seed` drops into the port folder, in the source format the
+  scaffolded extractor reads; `task publish` sends `sample-0.json` when the
+  message has no schema-generated sample
 {{- if hasKey . "sharedContracts" }}
 - `{{ .sharedContracts.name }}/` — the contract records the messages carry
   (referenced from the csproj as rendered: `{{ .sharedContracts.include }}`)

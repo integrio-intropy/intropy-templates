@@ -101,11 +101,11 @@ originate here too:
   declared in the development definition re-runs every run-to-completion
   component every 30 seconds, so new source data is picked up without a host
   restart.
-  - **Folder port**: seed it before `task run`. `task seed` drops both status
-    samples (`sample-data/sample-order-status-0.json` and
-    `sample-data/sample-order-status-1.json`) into the port folder (override
-    with `task seed PORT_DIR=./test/<port>` — the folder must match the
-    `Files(...).RootPath(...)` resolution in the development definition,
+  - **Folder port**: seed it before `task run`. `task seed` drops both sample
+    files (`sample-data/sample-0.json` and `sample-data/sample-1.json`) into
+    the port folder (override with `task seed PORT_DIR=./test/<port>` — the
+    folder must match the `Files(...).RootPath(...)` resolution in the
+    development definition,
     conventionally `test/<port-name>`; the default targets the first
     folder-reading extractor's port, else the first folder-reading
     transactional integration's `From` port — a system without components
@@ -117,7 +117,7 @@ originate here too:
   - A transactional integration's internal pub/sub hop (the receive side
     publishes for the send side to process) is component-owned and invisible
     to the topology — the host declares only the two ports.
-- **Loaders**: `task publish` publishes the sample order to the topic through
+- **Loaders**: `task publish` publishes a sample message to the topic through
   a running component's sidecar (override `PUBLISH_APP_ID` and `TOPIC`; the
   dapr CLI resolves the sidecar from the app-id).
 

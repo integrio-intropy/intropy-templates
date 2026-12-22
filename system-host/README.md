@@ -102,7 +102,7 @@ intropy int create system-host -o /tmp/system-host-out \
 requires the `Intropy.Topology.Aspire` / `Intropy.Topology.Generation`
 packages to be resolvable from the configured NuGet feeds.
 
-The Intropy.Topology / .Aspire / .Generation pins sit at **2.4.0**. On top of
+The Intropy.Topology / .Aspire / .Generation pins sit at **2.6.0-beta.1**. On top of
 the message-first topology (`MessageRef<T>` replaces `TopicRef`; one
 declaration carries identity + channel + contract), which passes each
 component its pub/sub and topic in `INTROPY_PUBSUB_NAME` and
@@ -111,8 +111,10 @@ gateway kind and 2.2.0 the job kind (`AddJob`) and port mocks
 (`development.Mock(port).FromOpenApi(...)`, an HTTP API behind a port served
 from Microcks locally), and 2.3.0 external ports (`PortRef.DefineExternal`,
 `development.Settings(port)`) with a cursor store minted for each component
-that reads one, and 2.4.0 registry messages (`MessageRef<T>.WithSchema(xid)`,
-emitted as the graph message's `schema`). Do not lower any pin: the declaration shape and the
+that reads one, 2.4.0 gateway endpoints that name their consumers, 2.5.0
+short component names qualified by a prefix, and 2.6.0-beta.1 registry
+messages (`MessageRef<T>.WithSchema(xid)`, emitted as the graph message's
+`schema`). Do not lower any pin: the declaration shape and the
 run semantics require it (message-first refs, pinned registry messages, transactional `From`/`To`
 ports, run-to-completion terminal state, the channel variables the framework
 reads, the job kind the job template's records name). A
