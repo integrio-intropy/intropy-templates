@@ -139,11 +139,20 @@ tasks:
   # dashboard environment from launchSettings.json out of it, and `--no-build`
   # reuses the `build` dependency's output instead of rebuilding.
   check:
+{{- if hasKey . "sharedContracts" }}
+    desc: Build and validate the topology, and its registry pins against contracts.lock.json, without starting anything
+{{- else }}
     desc: Build and validate the topology without starting anything
+{{- end }}
     dir: "{{ "{{" }}.TASKFILE_DIR}}"
     deps: [build]
     cmds:
       - dotnet run --no-build --no-launch-profile -- check
+{{- if hasKey . "sharedContracts" }}
+      # The topology checks a registry pin's shape only; the CLI checks it is
+      # the version the system pins in contracts.lock.json.
+      - intropy sys check
+{{- end }}
 
   graph:
     desc: Print the SystemTopology JSON
