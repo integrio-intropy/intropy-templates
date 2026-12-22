@@ -2,7 +2,9 @@
 using {{ .contracts }};
 using {{ .name }}.Model;
 using Intropy.Contracts.BusinessIncidentService;
+{{- if .idempotency }}
 using Intropy.Contracts.IdempotencyService;
+{{- end }}
 using Intropy.Framework.Adapters.Sql;
 using Intropy.Framework.Blocks.Extractor;
 using Intropy.Framework.Blocks.Extractor.Steps;
@@ -21,8 +23,9 @@ namespace {{ .name }}.Test.Integration;
 /// The externals every integration test fakes, plus the DI wiring that swaps
 /// them into the real <see cref="Composition.Composition.ConfigureServices"/> graph:
 /// the database (a SQLite file of the test's own, read with the component's own
-/// query), the cursor store the watermark is kept in, the two platform-service
-/// clients, and the publish edge. Centralised so <see cref="SqlSweepTests"/> and
+/// query), the cursor store the watermark is kept in, the {{ if .idempotency }}two platform-service
+/// clients{{ else }}business-incident
+/// client{{ end }}, and the publish edge. Centralised so <see cref="SqlSweepTests"/> and
 /// the publish tests cannot drift apart when the set of externals changes.
 /// </summary>
 public sealed class FakeEdges : IDisposable
@@ -34,7 +37,9 @@ public sealed class FakeEdges : IDisposable
 
     public InMemoryCursorStore Cursors { get; } = new();
     public FakeTopic<Context> Topic { get; } = new();
+{{- if .idempotency }}
     public FakeIdempotencyServiceClient Idempotency { get; } = new();
+{{- end }}
     public FakeBusinessIncidentServiceClient Incidents { get; } = new();
 
     /// <summary>The key the sweep keeps the source port's watermark under.</summary>
@@ -59,8 +64,10 @@ public sealed class FakeEdges : IDisposable
             InitialWatermark = "int:0"
         }, Composition.Composition.ConfigureSource);
         services.AddKeyedSingleton<ICursorStore>(CursorStoreName, Cursors);
+{{- if .idempotency }}
         services.RemoveAll<IIdempotencyServiceClient>();
         services.AddSingleton<IIdempotencyServiceClient>(Idempotency);
+{{- end }}
         services.RemoveAll<IBusinessIncidentServiceClient>();
         services.AddSingleton<IBusinessIncidentServiceClient>(Incidents);
         services.RemoveAll<SendStep<Context>>();
@@ -102,7 +109,9 @@ public sealed class FakeEdges : IDisposable
 using {{ .contracts }};
 using {{ .name }}.Model;
 using Intropy.Contracts.BusinessIncidentService;
+{{- if .idempotency }}
 using Intropy.Contracts.IdempotencyService;
+{{- end }}
 using Intropy.Framework.Adapters.File;
 using Intropy.Framework.Blocks.Extractor;
 using Intropy.Framework.Blocks.Extractor.Steps;
@@ -116,7 +125,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace {{ .name }}.Test.Integration;
 
 /// <summary>
-/// The four externals every integration test fakes, plus the DI wiring that
+/// The externals every integration test fakes, plus the DI wiring that
 /// swaps them into the real <see cref="Composition.Composition.ConfigureServices"/> graph.
 /// Centralised so <see cref="SweepTests"/> and the publish tests cannot drift
 /// apart when the set of externals changes.
@@ -125,15 +134,17 @@ public sealed class FakeEdges
 {
     public InMemoryFileAdapter Files { get; } = new();
     public FakeTopic<Context> Topic { get; } = new();
+{{- if .idempotency }}
     public FakeIdempotencyServiceClient Idempotency { get; } = new();
+{{- end }}
     public FakeBusinessIncidentServiceClient Incidents { get; } = new();
 
     /// <summary>
-    /// The production service collection with the four externals swapped for
+    /// The production service collection with the externals swapped for
     /// the fakes. Removes the production registrations and adds the fakes, so
     /// the override never depends on registration order (last-wins) — a
     /// reordered <see cref="Composition.Composition.ConfigureServices"/> cannot silently
-    /// shadow a fake. The publish edge swaps exactly like the other three:
+    /// shadow a fake. The publish edge swaps exactly like the others:
     /// the production <see cref="SendStep{TContext}"/> registration is replaced
     /// with <see cref="Topic"/>.
     /// </summary>
@@ -142,8 +153,10 @@ public sealed class FakeEdges
         var services = Composition.Composition.ConfigureServices(new ServiceCollection(), "Development");
         services.RemoveAllKeyed<IFileAdapter>(Constants.SourcePort);
         services.AddKeyedSingleton<IFileAdapter>(Constants.SourcePort, (_, _) => Files);
+{{- if .idempotency }}
         services.RemoveAll<IIdempotencyServiceClient>();
         services.AddSingleton<IIdempotencyServiceClient>(Idempotency);
+{{- end }}
         services.RemoveAll<IBusinessIncidentServiceClient>();
         services.AddSingleton<IBusinessIncidentServiceClient>(Incidents);
         services.RemoveAll<SendStep<Context>>();

@@ -7,8 +7,8 @@ using NSubstitute;
 namespace {{ .name }}.Test.Integration;
 
 /// <summary>
-/// The real DI graph from <see cref="Composition"/> with the three externals
-/// faked (the two platform-service clients, and the <see cref="DaprClient"/>
+/// The real DI graph from <see cref="Composition"/> with the externals
+/// faked (the {{ if .idempotency }}two platform-service clients{{ else }}business-incident client{{ end }}, and the <see cref="DaprClient"/>
 /// publish seam via NSubstitute — the one place in the suite a mocking
 /// framework appears, because the testing library deliberately leaves the
 /// DaprClient seam open). Proves <c>DaprTopicPublisher</c> wires the pubsub
@@ -54,8 +54,10 @@ public class PublishIntegrationTests
         // Last registration wins: the real platform-service clients would try
         // to reach their sidecar endpoints and fail.
         services.AddSingleton(daprClient);
+{{- if .idempotency }}
         services.AddSingleton<Intropy.Contracts.IdempotencyService.IIdempotencyServiceClient>(
             new Intropy.Framework.Testing.Services.FakeIdempotencyServiceClient());
+{{- end }}
         services.AddSingleton<Intropy.Contracts.BusinessIncidentService.IBusinessIncidentServiceClient>(
             new Intropy.Framework.Testing.Services.FakeBusinessIncidentServiceClient());
         // Re-register the production sender against the substituted DaprClient:
@@ -134,8 +136,10 @@ public class PublishIntegrationTests
         // Last registration wins: the real platform-service clients would try
         // to reach their sidecar endpoints and fail.
         services.AddSingleton(daprClient);
+{{- if .idempotency }}
         services.AddSingleton<Intropy.Contracts.IdempotencyService.IIdempotencyServiceClient>(
             new Intropy.Framework.Testing.Services.FakeIdempotencyServiceClient());
+{{- end }}
         services.AddSingleton<Intropy.Contracts.BusinessIncidentService.IBusinessIncidentServiceClient>(
             new Intropy.Framework.Testing.Services.FakeBusinessIncidentServiceClient());
         // Re-register the production sender against the substituted DaprClient:

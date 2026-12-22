@@ -44,7 +44,9 @@ sweeps its source port once per run and publishes each file as the
   - `Ports:{{ .port }}:Kind`: `Local` in Development; a deployment sets
     `Ports__{{ .port }}__Kind` (`Sftp`, `AzureBlob`)
 {{- end }}
+{{- if .idempotency }}
   - `PlatformServices:IdempotencyServiceAppId`: `{{ .idempotencyAppId }}`
+{{- end }}
   - `PlatformServices:BusinessIncidentServiceAppId`: `{{ .businessIncidentsAppId }}`
 
 ## Important files
@@ -53,15 +55,25 @@ sweeps its source port once per run and publishes each file as the
 
 - `src/Composition/Composition.cs`: DI registrations, the SQL source's query
   and delta (`ConfigureSource`), and the `AddExtractor` sources, routes and
+{{- if .idempotency }}
   pipeline (`ConfigurePipeline`, with source idempotency on the read's range).
+{{- else }}
+  pipeline (`ConfigurePipeline`, without idempotency: see Development notes).
+{{- end }}
   `{{ .name }}.Composition` is both a namespace and a class, so nested
   namespaces call `Composition.Composition`.
 {{- else }}
 
 - `src/Composition/Composition.cs`: DI registrations and the `AddExtractor`
+{{- if .idempotency }}
   sources, routes and pipeline (`ConfigurePipeline`, with the idempotency id
   and date extractors). `{{ .name }}.Composition` is both a namespace and a
   class, so nested namespaces call `Composition.Composition`.
+{{- else }}
+  sources, routes and pipeline (`ConfigurePipeline`, without idempotency: see
+  Development notes). `{{ .name }}.Composition` is both a namespace and a
+  class, so nested namespaces call `Composition.Composition`.
+{{- end }}
 {{- end }}
 - `src/Constants.cs`: component name, source port, CloudEvent source and type.
 - `src/Process/`: the pipeline steps (`Deserializer`, `Validator`, `Transformer`).
@@ -97,15 +109,25 @@ task coverage    # Cobertura report under the integration project's TestResults/
 - The model and the unit tests' inputs are empty shells; give them the shape
   of `Sql/Query.sql`'s rows.
 {{- else if eq .bodies "stub" }}
-- The step bodies and the idempotency id/date extractors throw
+- The step bodies{{ if .idempotency }} and the idempotency id/date extractors{{ end }} throw
   `NotImplementedException`; `task test` is red until they are implemented.
-  The business-incident, duplicate-cancel and delete-failure sweep tests are
-  not scaffolded; add them with the implementation.
+  The business-incident{{ if .idempotency }}, duplicate-cancel and delete-failure sweep tests are{{ else }} sweep test is{{ end }}
+  not scaffolded; add {{ if .idempotency }}them{{ else }}it{{ end }} with the implementation.
 {{- else }}
+{{- if .idempotency }}
 - Idempotency keys off the order's `OrderId` / `OrderDate`, which are also the
   CloudEvent `Subject` / `Time`.
+{{- end }}
 - The `Validator` fails with `Retriable: false`: invalid data routes a
   business incident and the file is consumed.
+{{- end }}
+{{- if not .idempotency }}
+- Idempotency is omitted: the pipeline has no duplicate check and no
+  Idempotency Service client. {{ if eq .source "sql" }}A range whose watermark is not saved after
+  publishing{{ else }}A file whose delete fails after publishing{{ end }} is published again on the next run.
+  Downstream loaders must tolerate duplicates. To add it, register
+  `AddIdempotencyServiceClient` and call `.{{ if eq .source "sql" }}WithSourceIdempotency(){{ else }}WithIdempotency(...){{ end }}` in
+  `ConfigurePipeline`.
 {{- end }}
 
 ## Framework guidance

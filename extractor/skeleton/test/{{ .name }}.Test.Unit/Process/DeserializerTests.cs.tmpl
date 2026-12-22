@@ -31,7 +31,7 @@ public class DeserializerTests
 {{- else if eq .bodies "stub" }}
     // Fails from the start: the Deserializer body throws NotImplementedException.
     // The assertions pin the step's framework contract — parse the input and
-    // stamp the business id into the context for the idempotency/incident
+    // stamp the business id into the context for the {{ if .idempotency }}idempotency/{{ end }}incident
     // wiring downstream — and flip green once the step is implemented. Add
     // branch tests (malformed input, missing fields) with the real shape.
     // The input is test-owned (see SweepTests); replace it with a real source

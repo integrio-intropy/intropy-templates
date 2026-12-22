@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace {{ .name }}.Test.Integration;
 
 /// <summary>
-/// The full pipeline (read → deserialize → validate → idempotency → transform →
+/// The full pipeline (read → deserialize → validate → {{ if .idempotency }}idempotency → {{ end }}transform →
 /// serialize → publish) over runs of the job against a SQLite file of the test's
 /// own, read with the component's own query (<c>Sql/Query.sql</c>). Only the
 /// externals are faked (see <see cref="FakeEdges"/>), and assertions read their
@@ -57,7 +57,9 @@ public sealed class SqlSweepTests : IAsyncLifetime, IDisposable
         // Assert
         Assert.Equal(new RunSummary(1, 0, 0), summary);
         Assert.Single(_edges.Topic.Events);
+{{- if .idempotency }}
         Assert.Equal([$"{Constants.SourcePort}:int:0:int:2"], _edges.Idempotency.Committed.Select(m => m.Id));
+{{- end }}
         Assert.Equal(new CursorState("int:2", null), _edges.Cursors.State[FakeEdges.CursorKey]);
     }
 
@@ -74,9 +76,13 @@ public sealed class SqlSweepTests : IAsyncLifetime, IDisposable
 
         // Assert: one event per run, each for its own range.
         Assert.Equal(2, _edges.Topic.Count);
+{{- if .idempotency }}
         Assert.Equal(
             [$"{Constants.SourcePort}:int:0:int:2", $"{Constants.SourcePort}:int:2:int:3"],
             _edges.Idempotency.Committed.Select(m => m.Id));
+{{- else }}
+        Assert.Equal(new CursorState("int:3", null), _edges.Cursors.State[FakeEdges.CursorKey]);
+{{- end }}
     }
 
     [Fact]
@@ -106,7 +112,9 @@ public sealed class SqlSweepTests : IAsyncLifetime, IDisposable
         // Assert: the range stayed pending, and the retry published exactly it.
         Assert.Equal(1, failed.Failed);
         Assert.Equal(new RunSummary(1, 0, 0), retried);
+{{- if .idempotency }}
         Assert.Equal([$"{Constants.SourcePort}:int:0:int:2"], _edges.Idempotency.Committed.Select(m => m.Id));
+{{- end }}
         Assert.Equal(new CursorState("int:2", null), _edges.Cursors.State[FakeEdges.CursorKey]);
     }
 

@@ -49,10 +49,15 @@ spec:
         description: What the extractor reads; "file" sweeps a folder through a Dapr binding, "sql" queries a database for the rows after a watermark it keeps between runs. A SQL source always renders empty step bodies.
         enum: [file, sql]
         default: file
+      idempotency:
+        type: boolean
+        title: Idempotency
+        description: When true, the pipeline checks each read against the Idempotency Service and cancels one already published. When false, no check runs and no client is registered, so a redelivered read is published again.
+        default: true
       idempotencyAppId:
         type: string
         title: Idempotency service app-id
-        description: Dapr app-id of the Idempotency Service. The default matches the platform-services deployment.
+        description: Dapr app-id of the Idempotency Service. The default matches the platform-services deployment; ignored when idempotency is false.
         default: "idempotency-service.services"
       businessIncidentsAppId:
         type: string
@@ -67,7 +72,7 @@ spec:
       empty:
         type: boolean
         title: Empty bodies
-        description: When true, strip sample business logic from pipeline step bodies. The resulting project compiles and starts under Dapr, but every step throws NotImplementedException so a migration agent can fill them in. The idempotency and business-incident wiring stays (the extractor pipeline requires it) with throwing extractor lambdas to replace. A SQL source ignores it and always renders empty bodies.
+        description: When true, strip sample business logic from pipeline step bodies. The resulting project compiles and starts under Dapr, but every step throws NotImplementedException so a migration agent can fill them in. The idempotency (unless turned off) and business-incident wiring stays, with throwing extractor lambdas to replace. A SQL source ignores it and always renders empty bodies.
         default: true
   values:
     appId: '{{ .name | kebabcase | replace "." "-" }}'
