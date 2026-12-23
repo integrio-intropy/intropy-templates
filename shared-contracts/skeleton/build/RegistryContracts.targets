@@ -2,7 +2,7 @@
   <!--
     Generates the contract types of the registry messages the system pins in
     contracts.lock.json (see build/generate-contracts.cs). The generator runs
-    when the lock, a vendored schema, the generator or the project file
+    when the lock, a stored schema, the generator or the project file
     changes, and writes to obj/registry/; the generated files compile with
     the project. A project without a lock generates nothing.
 

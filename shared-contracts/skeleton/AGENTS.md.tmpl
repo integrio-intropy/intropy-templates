@@ -35,8 +35,9 @@ exchange exactly these shapes over pub/sub.
 - `OrderLine.cs` - the line item record embedded in the sample contract.
 {{- end }}
 - `contracts.lock.json` and `schemas/` - the registry messages the system pins
-  and their vendored schemas, written by `intropy message add`. Edit neither
-  by hand.
+  and their stored schemas. `intropy int create` pins a message when a component
+  first uses it, and `intropy sys update --message <message>` moves the pin.
+  Edit neither by hand.
 - `build/generate-contracts.cs` and `build/RegistryContracts.targets` - the
   build step that generates a contract type for every pinned message;
   `Directory.Build.targets` wires it into the build.
@@ -70,7 +71,8 @@ A contract this project writes by hand, in `<Contract>.cs`, is not
 generated: delete the file to switch the message to the generated type.
 
 To change a registry contract, publish a new schema version in the registry
-and re-pin it with `intropy message add`; never edit the generated files.
+and move the pin with `intropy sys update --message <message>`, run from the
+system folder; never edit the generated files.
 The types are `partial`: add members in a file of your own. The generator is
 `build/generate-contracts.cs`, a .NET file-based program; change its
 generator versions or settings there.

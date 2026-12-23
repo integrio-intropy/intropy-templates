@@ -1,10 +1,10 @@
 // Generates the contract types of the registry messages this system pins.
 //
 // The build runs it (build/RegistryContracts.targets) whenever
-// contracts.lock.json or a vendored schema changes: `intropy message add`
-// pins a message and vendors its schema, and this program turns each pin
-// into C# under obj/registry/. Nothing generated is checked in; re-pinning
-// a message regenerates its type on the next build.
+// contracts.lock.json or a stored schema changes. `intropy int create` pins a
+// message and stores its schema, `intropy sys update --message` moves the pin,
+// and this program turns each pin into C# under obj/registry/. Nothing
+// generated is checked in; moving a pin regenerates its type on the next build.
 //
 //   JSON Schema  one record per message, named by the pin's contract, in the
 //                project's root namespace (NJsonSchema, System.Text.Json).

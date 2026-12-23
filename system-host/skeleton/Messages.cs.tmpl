@@ -28,7 +28,7 @@ public static class Messages
 {{- $pin := "" }}
 {{- if and (hasKey $m "schema") $m.schema }}
 {{- if not (regexMatch `^/schemagroups/[^/\s"\\]+/schemas/[^/\s"\\]+/versions/[^/\s"\\]+$` $m.schema) }}
-{{- fail (printf "message %q pins schema %q, which is not a schema version xid: expected /schemagroups/<group>/schemas/<schema>/versions/<version> — re-pin it with intropy message add" $m.name $m.schema) }}
+{{- fail (printf "message %q pins schema %q, which is not a schema version xid: expected /schemagroups/<group>/schemas/<schema>/versions/<version> — re-pin it with intropy sys update --message <message>" $m.name $m.schema) }}
 {{- end }}
 {{- $xid := splitList "/" $m.schema }}
 {{- $pin = printf "\n            .WithSchemaVersion(\"%s\", \"%s\", \"%s\")" (index $xid 2) (index $xid 4) (index $xid 6) }}
